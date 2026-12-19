@@ -14,12 +14,12 @@ namespace MotorGuard.Plugin
         private static readonly int[] Dy = { -1, 1, -1, 1 };
         private const float Cx0 = W / 2, Cy0 = Hdr + 84, Arm = 56, ArmY = 41, R = 33;
 
-        private readonly Palette _p;
+        private readonly Paints _p;
         private readonly Brush[] _ringGlow = new Brush[4];
         private readonly GraphicsPath _body;
         private readonly PointF[] _nose = new PointF[3];
 
-        public RingsPainter(Palette palette)
+        public RingsPainter(Paints palette)
         {
             _p = palette;
             for (int i = 0; i < 4; i++)
@@ -30,8 +30,8 @@ namespace MotorGuard.Plugin
                 var pg = new PathGradientBrush(p)
                 {
                     CenterPoint = new PointF(cx, cy - r * 0.25f),
-                    CenterColor = Palette.Hex(0x8E2430),
-                    SurroundColors = new[] { Palette.Hex(0x3E0B10) }
+                    CenterColor = _p.Theme.AlarmGlowTop,
+                    SurroundColors = new[] { _p.Theme.AlarmGlowBottom }
                 };
                 pg.Blend = new Blend { Factors = new[] { 0f, 0.55f, 1f }, Positions = new[] { 0f, 0.25f, 1f } };
                 _ringGlow[i] = pg;

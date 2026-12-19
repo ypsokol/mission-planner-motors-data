@@ -11,7 +11,7 @@
     "C:\\Users\\Yurii\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.4.0",
+    "version": "1.5.0",
     "restore": {
       "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
       "projectName": "Audit",

@@ -1,5 +1,7 @@
 # Design rules for Mission Planner plugin windows
 
+> **MotorGuard** uses only the colour system of this file (sections 2 to 4: `Palette`, one class per theme, `Palettes.All`, menu choice saved by name). Layout, fonts, cards and icons here are QuickData's own. The token mapping is in `CLAUDE.md` ("Theme tokens").
+
 For every Mission Planner plugin by the same owner, so they look and behave like one family.
 **QuickData is the reference.** If this file and QuickData's code disagree, the code wins: fix this file.
 The tables and code blocks below are copied from the real files (Palette.cs, Themes/, Theme.cs,

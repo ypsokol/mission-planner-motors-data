@@ -24,10 +24,10 @@
     "semantic_hash": "0c3ca647e3aa64d96c678b3e1598c75c"
   },
   "source/src/MotorGuard.Core/Config.cs": {
-    "mtime": 1797673772.945906,
-    "seen": 1797674193.0960174,
-    "ast_hash": "64db662017b987dcb9ec32904a69af3d",
-    "semantic_hash": "64db662017b987dcb9ec32904a69af3d"
+    "mtime": 1797675762.574774,
+    "seen": 1797676500.8758388,
+    "ast_hash": "b67036e8c681e180bcae5fffa9015925",
+    "semantic_hash": "b67036e8c681e180bcae5fffa9015925"
   },
   "source/src/MotorGuard.Core/Diagnostics.cs": {
     "mtime": 1797504424.0,
@@ -78,10 +78,10 @@
     "semantic_hash": "095c75ff19707d99b0261a87650449e3"
   },
   "source/src/MotorGuard.Plugin/MotorWindow.cs": {
-    "mtime": 1797673844.6684005,
-    "seen": 1797674193.0960264,
-    "ast_hash": "d27519de83b6320b557285ec096cb687",
-    "semantic_hash": "d27519de83b6320b557285ec096cb687"
+    "mtime": 1797675821.0739937,
+    "seen": 1797676500.8758516,
+    "ast_hash": "7e2ec87bdcd5f917efd8b2c6fc5c4b74",
+    "semantic_hash": "7e2ec87bdcd5f917efd8b2c6fc5c4b74"
   },
   "source/src/MotorGuard.Plugin/MpReader.cs": {
     "mtime": 1797673884.5323064,
@@ -95,29 +95,23 @@
     "ast_hash": "b44270bd2a2cd7ab78f5edc1d5483e48",
     "semantic_hash": "b44270bd2a2cd7ab78f5edc1d5483e48"
   },
-  "source/src/MotorGuard.Plugin/Palette.cs": {
-    "mtime": 1797674030.8192923,
-    "seen": 1797674193.0960293,
-    "ast_hash": "9a89bdc0ab6d9ea094fdfb96bdf1f003",
-    "semantic_hash": "9a89bdc0ab6d9ea094fdfb96bdf1f003"
-  },
   "source/src/MotorGuard.Plugin/Renderer.cs": {
-    "mtime": 1797673996.9458857,
-    "seen": 1797674193.09603,
-    "ast_hash": "725db926777dcdd0e7d1fcb0fda06493",
-    "semantic_hash": "725db926777dcdd0e7d1fcb0fda06493"
+    "mtime": 1797675903.9733331,
+    "seen": 1797676500.8758576,
+    "ast_hash": "87ecdec7eafe3d233419f06f1c2d68aa",
+    "semantic_hash": "87ecdec7eafe3d233419f06f1c2d68aa"
   },
   "source/src/MotorGuard.Plugin/RingsPainter.cs": {
-    "mtime": 1797673996.9428904,
-    "seen": 1797674193.096031,
-    "ast_hash": "cb4e267c1051d0dac8a294da6de7012d",
-    "semantic_hash": "cb4e267c1051d0dac8a294da6de7012d"
+    "mtime": 1797675802.79365,
+    "seen": 1797676500.8758588,
+    "ast_hash": "88c468313bfe69c771b58558cbe2c4ad",
+    "semantic_hash": "88c468313bfe69c771b58558cbe2c4ad"
   },
   "source/src/MotorGuard.Plugin/TapesPainter.cs": {
-    "mtime": 1797674006.9039564,
-    "seen": 1797674193.0960317,
-    "ast_hash": "31f65de0b30f8ce73ccb2c5e32fd3d7a",
-    "semantic_hash": "31f65de0b30f8ce73ccb2c5e32fd3d7a"
+    "mtime": 1797675802.7946517,
+    "seen": 1797676500.8758597,
+    "ast_hash": "e358987670b33aa587e6be1f5577ebba",
+    "semantic_hash": "e358987670b33aa587e6be1f5577ebba"
   },
   "source/src/MotorGuard.Plugin/ViewState.cs": {
     "mtime": 1797505264.0,
@@ -132,10 +126,10 @@
     "semantic_hash": "c181030e566eb51813a04a372a9d2648"
   },
   "source/tests/MotorGuard.Plugin.Tests/UiTests.cs": {
-    "mtime": 1797527660.0,
-    "seen": 1797674193.0960352,
-    "ast_hash": "95002ef4414c48392732af616197bcaf",
-    "semantic_hash": "95002ef4414c48392732af616197bcaf"
+    "mtime": 1797675904.0054307,
+    "seen": 1797676500.8758707,
+    "ast_hash": "c1368f818579df9f56f186fff46e8edf",
+    "semantic_hash": "c1368f818579df9f56f186fff46e8edf"
   },
   "source/tests/MotorGuard.Tests/EngineTests.cs": {
     "mtime": 1797510742.0,
@@ -150,10 +144,10 @@
     "semantic_hash": "ecb1a4e0056ba737c63abe100bfd290f"
   },
   "source/tests/MotorGuard.Tests/SupportTests.cs": {
-    "mtime": 1797673780.3762927,
-    "seen": 1797674193.096038,
-    "ast_hash": "5840097a8bb71768a8bc6fc16aa35e74",
-    "semantic_hash": "5840097a8bb71768a8bc6fc16aa35e74"
+    "mtime": 1797675762.5993266,
+    "seen": 1797676500.8758733,
+    "ast_hash": "16c81fffa822ebc24a2453082e99c732",
+    "semantic_hash": "16c81fffa822ebc24a2453082e99c732"
   },
   "source/tools/Audit/Audit.csproj": {
     "mtime": 1797505796.0,
@@ -222,39 +216,105 @@
     "semantic_hash": "b940310a28cfae61a556fd3b5744a9e6"
   },
   "README.md": {
-    "mtime": 1797528028.0,
-    "seen": 1797674193.0960495,
-    "ast_hash": "88899213e11d7e486793e330fb2c212a",
-    "semantic_hash": "88899213e11d7e486793e330fb2c212a"
+    "mtime": 1797676210.9353044,
+    "seen": 1797676500.875887,
+    "ast_hash": "2b67bc655b2670b57c75475250d60fae",
+    "semantic_hash": "2b67bc655b2670b57c75475250d60fae"
   },
   "source/CLAUDE.md": {
-    "mtime": 1797674152.9536185,
-    "seen": 1797674193.0960505,
-    "ast_hash": "fcafe0c71424da4ed6e92220cd702ccc",
-    "semantic_hash": "fcafe0c71424da4ed6e92220cd702ccc"
+    "mtime": 1797676210.9373035,
+    "seen": 1797676500.8758876,
+    "ast_hash": "b29f875fcefa18adac2b1db5f41a5447",
+    "semantic_hash": "b29f875fcefa18adac2b1db5f41a5447"
   },
   "source/DESIGN.md": {
-    "mtime": 1797672406.6202507,
-    "seen": 1797674193.0960512,
-    "ast_hash": "b93e9890760cecc5c00635bb3e14bd8f",
-    "semantic_hash": "b93e9890760cecc5c00635bb3e14bd8f"
+    "mtime": 1797676210.9373035,
+    "seen": 1797676500.8758883,
+    "ast_hash": "cc2b3a86f50278b9d5d2b7706633b48c",
+    "semantic_hash": "cc2b3a86f50278b9d5d2b7706633b48c"
   },
   "source/README.md": {
-    "mtime": 1797528028.0,
-    "seen": 1797674193.0960522,
-    "ast_hash": "88899213e11d7e486793e330fb2c212a",
-    "semantic_hash": "88899213e11d7e486793e330fb2c212a"
+    "mtime": 1797676210.9342203,
+    "seen": 1797676500.8758893,
+    "ast_hash": "2b67bc655b2670b57c75475250d60fae",
+    "semantic_hash": "2b67bc655b2670b57c75475250d60fae"
   },
   "source/TESTING.md": {
-    "mtime": 1797528028.0,
-    "seen": 1797674193.096053,
-    "ast_hash": "6fda70781a7eb7d09ff2ff35542874c9",
-    "semantic_hash": "6fda70781a7eb7d09ff2ff35542874c9"
+    "mtime": 1797676210.936303,
+    "seen": 1797676500.8758903,
+    "ast_hash": "45ff8439e9e406b6cf8a93a2d66708ae",
+    "semantic_hash": "45ff8439e9e406b6cf8a93a2d66708ae"
   },
   "source/tools/Audit/approved-strings.txt": {
-    "mtime": 1797527216.0,
-    "seen": 1797674193.0960543,
-    "ast_hash": "a545eb6ad77641abfe399056cd4c30f0",
-    "semantic_hash": "a545eb6ad77641abfe399056cd4c30f0"
+    "mtime": 1797675821.075965,
+    "seen": 1797676500.875891,
+    "ast_hash": "eb48ef2241d429312ff6b05bfea84776",
+    "semantic_hash": "eb48ef2241d429312ff6b05bfea84776"
+  },
+  "source/src/MotorGuard.Plugin/Paints.cs": {
+    "mtime": 1797675903.9743402,
+    "seen": 1797676500.8758552,
+    "ast_hash": "7a9b78663000ba15d335be6eb5be0afa",
+    "semantic_hash": "7a9b78663000ba15d335be6eb5be0afa"
+  },
+  "source/src/MotorGuard.Plugin/Themes/Classic.cs": {
+    "mtime": 1797675786.076448,
+    "seen": 1797676500.8758605,
+    "ast_hash": "9cf1dbcf867ce93eff2169fef69c72cd",
+    "semantic_hash": "9cf1dbcf867ce93eff2169fef69c72cd"
+  },
+  "source/src/MotorGuard.Plugin/Themes/Graphite.cs": {
+    "mtime": 1797675786.1599562,
+    "seen": 1797676500.8758614,
+    "ast_hash": "e439714107c6abee924b48b97f416517",
+    "semantic_hash": "e439714107c6abee924b48b97f416517"
+  },
+  "source/src/MotorGuard.Plugin/Themes/HighContrast.cs": {
+    "mtime": 1797675786.2438188,
+    "seen": 1797676500.8758624,
+    "ast_hash": "0b296c55a85fddf94fae17fde12d7d97",
+    "semantic_hash": "0b296c55a85fddf94fae17fde12d7d97"
+  },
+  "source/src/MotorGuard.Plugin/Themes/Improved.cs": {
+    "mtime": 1797675786.1204004,
+    "seen": 1797676500.875863,
+    "ast_hash": "781664c919e203e4ad539fd556b01c38",
+    "semantic_hash": "781664c919e203e4ad539fd556b01c38"
+  },
+  "source/src/MotorGuard.Plugin/Themes/NightOps.cs": {
+    "mtime": 1797675786.1957505,
+    "seen": 1797676500.8758638,
+    "ast_hash": "dc06bec518937249d37987e6eadef972",
+    "semantic_hash": "dc06bec518937249d37987e6eadef972"
+  },
+  "source/src/MotorGuard.Plugin/Themes/Ocean.cs": {
+    "mtime": 1797675786.2815073,
+    "seen": 1797676500.8758645,
+    "ast_hash": "243630e4494556e903e149c8cd525fba",
+    "semantic_hash": "243630e4494556e903e149c8cd525fba"
+  },
+  "source/src/MotorGuard.Plugin/Themes/Palette.cs": {
+    "mtime": 1797675786.039384,
+    "seen": 1797676500.8758657,
+    "ast_hash": "87f05dfea55f3a2bfcd9fcdb98e1dde0",
+    "semantic_hash": "87f05dfea55f3a2bfcd9fcdb98e1dde0"
+  },
+  "source/src/MotorGuard.Plugin/Themes/Palettes.cs": {
+    "mtime": 1797675786.3612103,
+    "seen": 1797676500.8758664,
+    "ast_hash": "263c139c80c732778df69cbab540c119",
+    "semantic_hash": "263c139c80c732778df69cbab540c119"
+  },
+  "source/src/MotorGuard.Plugin/Themes/WarmSand.cs": {
+    "mtime": 1797675786.3195424,
+    "seen": 1797676500.8758671,
+    "ast_hash": "4390d6ca329b8e3fd0ebf614d5366b56",
+    "semantic_hash": "4390d6ca329b8e3fd0ebf614d5366b56"
+  },
+  "source/tests/MotorGuard.Plugin.Tests/ThemeTests.cs": {
+    "mtime": 1797676081.5982692,
+    "seen": 1797676500.87587,
+    "ast_hash": "bccf51f8378c97a5ff8e4c948a8a90da",
+    "semantic_hash": "bccf51f8378c97a5ff8e4c948a8a90da"
   }
 }

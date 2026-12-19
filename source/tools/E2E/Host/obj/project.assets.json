@@ -14,7 +14,7 @@
           "build/Microsoft.NETFramework.ReferenceAssemblies.net472.targets": {}
         }
       },
-      "MissionPlanner/1.4.0": {
+      "MissionPlanner/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "compile": {
@@ -38,7 +38,7 @@
           "build/Microsoft.NETFramework.ReferenceAssemblies.net472.targets": {}
         }
       },
-      "MissionPlanner/1.4.0": {
+      "MissionPlanner/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "compile": {
@@ -442,7 +442,7 @@
         "microsoft.netframework.referenceassemblies.net472.nuspec"
       ]
     },
-    "MissionPlanner/1.4.0": {
+    "MissionPlanner/1.5.0": {
       "type": "project",
       "path": "../StubRelease/MissionPlanner.csproj",
       "msbuildProject": "../StubRelease/MissionPlanner.csproj"
@@ -451,14 +451,14 @@
   "projectFileDependencyGroups": {
     "net472": [
       "Microsoft.NETFramework.ReferenceAssemblies >= 1.0.3",
-      "MissionPlanner >= 1.4.0"
+      "MissionPlanner >= 1.5.0"
     ]
   },
   "packageFolders": {
     "C:\\Users\\Yurii\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.4.0",
+    "version": "1.5.0",
     "restore": {
       "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\E2E\\Host\\E2EHost.csproj",
       "projectName": "E2EHost",
@@ -473,9 +473,6 @@
       "originalTargetFrameworks": [
         "net472"
       ],
-      "sources": {
-        "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
-      },
       "frameworks": {
         "net472": {
           "framework": "net472",

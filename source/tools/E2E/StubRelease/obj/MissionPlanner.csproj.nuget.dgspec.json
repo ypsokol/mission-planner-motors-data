@@ -5,7 +5,7 @@
   },
   "projects": {
     "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\E2E\\StubRelease\\MissionPlanner.csproj": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "restore": {
         "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\E2E\\StubRelease\\MissionPlanner.csproj",
         "projectName": "MissionPlanner",
@@ -20,9 +20,6 @@
         "originalTargetFrameworks": [
           "net472"
         ],
-        "sources": {
-          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
-        },
         "frameworks": {
           "net472": {
             "framework": "net472",

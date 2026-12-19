@@ -19,6 +19,8 @@ namespace MotorGuard.Core
         public bool Visible;                    // window was open when Mission Planner last closed
         public int BgOpacity = 100;             // background plate only: 100 (solid), 80, 60, 40, 20
         public bool Transparent;                // transparent design: no background plate at all
+        public string Theme = "";               // colour theme name; empty or unknown = the default theme
+        public bool Rounded = true;             // rounded window corners
         public int ScalePercent = 100;          // 100, 125, 150, 200
         public int WindowX = NoPosition;        // screen position in pixels, NoPosition = default
         public int WindowY = NoPosition;
@@ -43,6 +45,7 @@ namespace MotorGuard.Core
         public void Normalize()
         {
             if (Design != DesignKind.Rings && Design != DesignKind.Tapes) Design = DesignKind.Rings;
+            if (Theme == null || !IsThemeName(Theme)) Theme = "";
             if (Array.IndexOf(AllowedScales, ScalePercent) < 0) ScalePercent = 100;
             if (Array.IndexOf(AllowedBgOpacity, BgOpacity) < 0) BgOpacity = 100;
             OverloadA = Clamp(OverloadA, 5, 500, 100);
@@ -52,6 +55,14 @@ namespace MotorGuard.Core
             LostAfterS = Clamp(LostAfterS, 1, 120, 5);
             if (WindowX != NoPosition && (WindowX < -100000 || WindowX > 100000)) WindowX = NoPosition;
             if (WindowY != NoPosition && (WindowY < -100000 || WindowY > 100000)) WindowY = NoPosition;
+        }
+
+        /// <summary>A theme name is up to 32 letters and spaces (the plugin maps it to a theme; Core knows no themes).</summary>
+        private static bool IsThemeName(string v)
+        {
+            if (v.Length > 32) return false;
+            foreach (char ch in v) if (!char.IsLetter(ch) && ch != ' ') return false;
+            return true;
         }
 
         /// <summary>Flag value: an integer (0 = off, anything else on), "true" or "false".</summary>
@@ -81,6 +92,8 @@ namespace MotorGuard.Core
             sb.Append("visible=").Append(Visible ? "1" : "0").Append("\r\n");
             sb.Append("bg_opacity=").Append(BgOpacity.ToString(ci)).Append("\r\n");
             sb.Append("transparent=").Append(Transparent ? "1" : "0").Append("\r\n");
+            if (Theme.Length > 0) sb.Append("theme=").Append(Theme).Append("\r\n");
+            sb.Append("rounded=").Append(Rounded ? "1" : "0").Append("\r\n");
             sb.Append("scale=").Append(ScalePercent.ToString(ci)).Append("\r\n");
             if (WindowX != NoPosition && WindowY != NoPosition)
             {
@@ -124,6 +137,8 @@ namespace MotorGuard.Core
                         break;
                     case "pinned": if (okB) c.Pinned = b; else ok = false; break;
                     case "visible": if (okB) c.Visible = b; else ok = false; break;
+                    case "theme": if (IsThemeName(val)) c.Theme = val; else ok = false; break;
+                    case "rounded": if (okB) c.Rounded = b; else ok = false; break;
                     case "scale": if (okI) c.ScalePercent = i; else ok = false; break;
                     case "bg_opacity": if (okI) c.BgOpacity = i; else ok = false; break;
                     case "transparent": if (okB) c.Transparent = b; else ok = false; break;

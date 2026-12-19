@@ -72,3 +72,10 @@ bg_opacity
 location
 transparency
 transparent
+theme
+rounded
+Theme
+Classic
+Improved
+Graphite
+Ocean

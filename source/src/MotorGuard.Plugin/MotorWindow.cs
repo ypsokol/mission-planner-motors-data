@@ -20,7 +20,7 @@ namespace MotorGuard.Plugin
         private readonly Config _cfg;
         private readonly string _settingsPath;
         private readonly ILogSink _log;
-        private readonly Renderer _renderer = new Renderer();
+        private readonly Renderer _renderer;
         private readonly object _sync = new object();
         private readonly ViewState _pending = new ViewState();   // written by the data thread under _sync
         private readonly ViewState _paint = new ViewState();     // UI thread only
@@ -31,7 +31,8 @@ namespace MotorGuard.Plugin
 
         private readonly ContextMenuStrip _menu = new ContextMenuStrip();
         private readonly List<ToolStripMenuItem> _handled = new List<ToolStripMenuItem>();   // items with our click handler
-        private readonly ToolStripMenuItem _miRings, _miTapes, _miBg, _miTransparent, _miPin, _miSize, _miClose;
+        private readonly ToolStripMenuItem _miRings, _miTapes, _miTheme, _miBg, _miTransparent, _miRounded, _miPin, _miSize, _miClose;
+        private readonly ToolStripMenuItem[] _miThemes = new ToolStripMenuItem[Palettes.All.Length];
         private readonly ToolStripMenuItem[] _miScales = new ToolStripMenuItem[4];
         private readonly ToolStripMenuItem[] _miBgLevels = new ToolStripMenuItem[5];
         private readonly Backdrop _backdrop;
@@ -48,6 +49,7 @@ namespace MotorGuard.Plugin
             _settingsPath = settingsPath;
             _log = log;
             _refresh = OnRefresh;
+            _renderer = new Renderer(Palettes.Find(_cfg.Theme));   // saved theme, before the first paint
 
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -57,8 +59,15 @@ namespace MotorGuard.Plugin
             // keeps menus alive, and a live handler would keep this whole window alive with it).
             _miRings = Item("Rings");
             _miTapes = Item("Tapes");
+            _miTheme = new ToolStripMenuItem("Theme");
+            for (int i = 0; i < Palettes.All.Length; i++)
+            {
+                _miThemes[i] = Item(Palettes.All[i].Name);
+                _miTheme.DropDownItems.Add(_miThemes[i]);
+            }
             _miBg = new ToolStripMenuItem("Background");
             _miTransparent = Item("Transparent design");
+            _miRounded = Item("Rounded corners");
             for (int i = 0; i < Config.AllowedBgOpacity.Length; i++)
             {
                 _miBgLevels[i] = Item(Config.AllowedBgOpacity[i] + "%" + (i == 0 ? " (solid)" : ""));
@@ -72,7 +81,7 @@ namespace MotorGuard.Plugin
                 _miScales[i] = Item(Config.AllowedScales[i] + "%", Config.AllowedScales[i]);
                 _miSize.DropDownItems.Add(_miScales[i]);
             }
-            _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, new ToolStripSeparator(), _miBg, _miTransparent, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
+            _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, new ToolStripSeparator(), _miTheme, _miBg, _miTransparent, _miRounded, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
             ContextMenuStrip = _menu;   // right click; the ••• button opens the same menu
 
             _backdrop = new Backdrop(this, Guard) { TopMost = _cfg.Pinned, ContextMenuStrip = _menu };
@@ -112,6 +121,7 @@ namespace MotorGuard.Plugin
             }
             _backdrop.Bounds = Bounds;
             _backdrop.TopMost = _cfg.Pinned;
+            if (_backdrop.BackColor != _renderer.Theme.Background) _backdrop.BackColor = _renderer.Theme.Background;
             double op = _cfg.BgOpacity / 100.0;
             if (Math.Abs(_backdrop.Opacity - op) > 0.001) _backdrop.Opacity = op;
             if (!_backdrop.Visible) _backdrop.Show();
@@ -123,7 +133,7 @@ namespace MotorGuard.Plugin
             bool see = _cfg.SeeThrough;
             try
             {
-                BackColor = see ? Renderer.Key : Renderer.Background;
+                BackColor = see ? Renderer.Key : _renderer.Theme.Background;
                 TransparencyKey = see ? Renderer.Key : Color.Empty;
             }
             catch (Exception ex) { Guard.Report(Sites.Window, "transparency", ex); }
@@ -163,18 +173,28 @@ namespace MotorGuard.Plugin
             float dpi = ReadDpi();
             _scale = _cfg.ScalePercent / 100f * dpi / 96f;
             ClientSize = new Size((int)Math.Ceiling(Renderer.W * _scale), (int)Math.Ceiling(Renderer.H * _scale));
-            var old = Region;
-            using (var shape = Renderer.WindowShape(_scale)) Region = new Region(shape);
-            old?.Dispose();
+            if (_backdrop != null && !_backdrop.IsDisposed) _backdrop.ClientSize = ClientSize;
+            ApplyShape();
+            Invalidate();
+        }
+
+        /// <summary>Rounded corners on: a window region. Off: no region (square). Interface window and backdrop alike.</summary>
+        private void ApplyShape()
+        {
+            SetShape(this);
             if (_backdrop != null && !_backdrop.IsDisposed)
             {
-                _backdrop.ClientSize = ClientSize;
-                var oldB = _backdrop.Region;
-                using (var shape = Renderer.WindowShape(_scale)) _backdrop.Region = new Region(shape);
-                oldB?.Dispose();
+                SetShape(_backdrop);
                 SyncBackdrop();
             }
-            Invalidate();
+        }
+
+        private void SetShape(Form f)
+        {
+            var old = f.Region;
+            if (_cfg.Rounded) using (var shape = Renderer.WindowShape(_scale)) f.Region = new Region(shape);
+            else f.Region = null;
+            old?.Dispose();
         }
 
         // Graphics.DpiX exists on every runtime (Control.DeviceDpi does not exist on older ones).
@@ -374,6 +394,23 @@ namespace MotorGuard.Plugin
             Commit();
         }
 
+        /// <summary>Colour theme (menu): repaints with the same renderer, saves the name.</summary>
+        public void SetTheme(Palette theme)
+        {
+            if (theme == null || ReferenceEquals(theme, _renderer.Theme)) return;
+            _cfg.Theme = theme.Name;
+            _renderer.SetTheme(theme);
+            ApplyLook();
+            Commit();
+        }
+
+        public void ToggleRounded()
+        {
+            _cfg.Rounded = !_cfg.Rounded;
+            ApplyShape();
+            Commit();
+        }
+
         public void TogglePin()
         {
             _cfg.Pinned = !_cfg.Pinned;
@@ -419,6 +456,8 @@ namespace MotorGuard.Plugin
             _miTapes.Checked = _cfg.Design == DesignKind.Tapes;
             _miPin.Checked = _cfg.Pinned;
             _miTransparent.Checked = _cfg.Transparent;
+            _miRounded.Checked = _cfg.Rounded;
+            for (int i = 0; i < _miThemes.Length; i++) _miThemes[i].Checked = ReferenceEquals(Palettes.All[i], _renderer.Theme);
             for (int i = 0; i < _miBgLevels.Length; i++) _miBgLevels[i].Checked = !_cfg.Transparent && Config.AllowedBgOpacity[i] == _cfg.BgOpacity;
             for (int i = 0; i < _miScales.Length; i++) _miScales[i].Checked = Config.AllowedScales[i] == _cfg.ScalePercent;
         }
@@ -452,6 +491,8 @@ namespace MotorGuard.Plugin
                 else if (sender == _miPin) TogglePin();
                 else if (sender == _miClose) CloseWindow();
                 else if (sender == _miTransparent) ToggleTransparent();
+                else if (sender == _miRounded) ToggleRounded();
+                else if (Array.IndexOf(_miThemes, sender) >= 0) SetTheme(Palettes.All[Array.IndexOf(_miThemes, sender)]);
                 else if (Array.IndexOf(_miBgLevels, sender) >= 0) SetBgOpacity(Config.AllowedBgOpacity[Array.IndexOf(_miBgLevels, sender)]);
                 else if ((sender as ToolStripItem)?.Tag is int pct) SetScale(pct);
             }
@@ -468,6 +509,7 @@ namespace MotorGuard.Plugin
                     // Break every path from static WinForms tables (ToolStripManager) back to this window.
                     ContextMenuStrip = null;
                     foreach (var item in _handled) item.Click -= OnMenuItem;
+                    _miTheme.DropDownItems.Clear();
                     _miBg.DropDownItems.Clear();
                     _miSize.DropDownItems.Clear();
                     foreach (var item in _handled) item.Dispose();

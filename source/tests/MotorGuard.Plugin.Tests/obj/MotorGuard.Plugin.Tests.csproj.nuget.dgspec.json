@@ -5,7 +5,7 @@
   },
   "projects": {
     "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\refstubs\\MissionPlanner\\MissionPlanner.csproj": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "restore": {
         "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\refstubs\\MissionPlanner\\MissionPlanner.csproj",
         "projectName": "MissionPlanner",
@@ -60,7 +60,7 @@
       }
     },
     "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\src\\MotorGuard.Plugin\\MotorGuard.Plugin.csproj": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "restore": {
         "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\src\\MotorGuard.Plugin\\MotorGuard.Plugin.csproj",
         "projectName": "MotorGuard",
@@ -119,7 +119,7 @@
       }
     },
     "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tests\\MotorGuard.Plugin.Tests\\MotorGuard.Plugin.Tests.csproj": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "restore": {
         "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tests\\MotorGuard.Plugin.Tests\\MotorGuard.Plugin.Tests.csproj",
         "projectName": "MotorGuard.Plugin.Tests",
@@ -184,7 +184,7 @@
       }
     },
     "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "restore": {
         "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj",
         "projectName": "nunit.framework",

@@ -14,7 +14,7 @@
           "build/Microsoft.NETFramework.ReferenceAssemblies.net472.targets": {}
         }
       },
-      "MissionPlanner/1.4.0": {
+      "MissionPlanner/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "compile": {
@@ -24,11 +24,11 @@
           "bin/placeholder/MissionPlanner.dll": {}
         }
       },
-      "MotorGuard/1.4.0": {
+      "MotorGuard/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "dependencies": {
-          "MissionPlanner": "1.4.0"
+          "MissionPlanner": "1.5.0"
         },
         "compile": {
           "bin/placeholder/MotorGuard.dll": {}
@@ -37,7 +37,7 @@
           "bin/placeholder/MotorGuard.dll": {}
         }
       },
-      "nunit.framework/1.4.0": {
+      "nunit.framework/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "compile": {
@@ -441,17 +441,17 @@
         "microsoft.netframework.referenceassemblies.net472.nuspec"
       ]
     },
-    "MissionPlanner/1.4.0": {
+    "MissionPlanner/1.5.0": {
       "type": "project",
       "path": "../../refstubs/MissionPlanner/MissionPlanner.csproj",
       "msbuildProject": "../../refstubs/MissionPlanner/MissionPlanner.csproj"
     },
-    "MotorGuard/1.4.0": {
+    "MotorGuard/1.5.0": {
       "type": "project",
       "path": "../../src/MotorGuard.Plugin/MotorGuard.Plugin.csproj",
       "msbuildProject": "../../src/MotorGuard.Plugin/MotorGuard.Plugin.csproj"
     },
-    "nunit.framework/1.4.0": {
+    "nunit.framework/1.5.0": {
       "type": "project",
       "path": "../../tools/NUnitShim/NUnitShim.csproj",
       "msbuildProject": "../../tools/NUnitShim/NUnitShim.csproj"
@@ -460,16 +460,16 @@
   "projectFileDependencyGroups": {
     "net472": [
       "Microsoft.NETFramework.ReferenceAssemblies >= 1.0.3",
-      "MissionPlanner >= 1.4.0",
-      "MotorGuard >= 1.4.0",
-      "nunit.framework >= 1.4.0"
+      "MissionPlanner >= 1.5.0",
+      "MotorGuard >= 1.5.0",
+      "nunit.framework >= 1.5.0"
     ]
   },
   "packageFolders": {
     "C:\\Users\\Yurii\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.4.0",
+    "version": "1.5.0",
     "restore": {
       "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tests\\MotorGuard.Plugin.Tests\\MotorGuard.Plugin.Tests.csproj",
       "projectName": "MotorGuard.Plugin.Tests",

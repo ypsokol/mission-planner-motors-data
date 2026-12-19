@@ -53,6 +53,19 @@ namespace MotorGuard.Tests
             Assert.AreEqual(0, bad3);
             Config.Parse("pinned=yes", out int bad4);
             Assert.AreEqual(1, bad4);
+            // theme name and rounded corners
+            Assert.AreEqual("", Config.Parse(null, out _).Theme, "default: no saved theme");
+            Assert.IsTrue(Config.Parse(null, out _).Rounded, "default: rounded");
+            var t = Config.Parse("theme=Night ops\r\nrounded=0", out int bad5);
+            Assert.AreEqual("Night ops", t.Theme);
+            Assert.IsFalse(t.Rounded);
+            Assert.AreEqual(0, bad5);
+            var t2 = Config.Parse(t.Serialize(), out _);
+            Assert.AreEqual("Night ops", t2.Theme);
+            Assert.IsFalse(t2.Rounded);
+            Config.Parse("theme=C:\\evil", out int bad6);
+            Assert.AreEqual(1, bad6);
+            Assert.AreEqual("", Config.Parse("theme=" + new string('a', 40), out _).Theme, "too long: ignored");
         }
 
         [Test]

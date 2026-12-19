@@ -21,23 +21,46 @@ namespace MotorGuard.Plugin
         /// into a dark outline. Nothing in the interface is ever drawn in this colour (UI test proves it).
         /// </summary>
         public static readonly Color Key = Color.FromArgb(255, 0x0B, 0x0C, 0x0E);
-        public static readonly Color Background = Color.FromArgb(255, 0x12, 0x14, 0x18);
+        /// <summary>Window background of the default theme (a window shows its own theme's background).</summary>
+        public static Color Background { get { return Palettes.Default.Background; } }
         public const string FaultText = "Plugin error, see log";
 
-        private readonly Palette _p = new Palette();
-        private readonly RingsPainter _rings;
-        private readonly TapesPainter _tapes;
+        private Paints _p;
+        private RingsPainter _rings;
+        private TapesPainter _tapes;
         private readonly GraphicsPath _msgPill;
         private readonly float[] _statusWidth = new float[8];   // cached text widths for the status plate
         private float _faultWidth = -1;
         private bool _disposed;
 
-        public Renderer()
+        public Renderer() : this(Palettes.Default) { }
+
+        public Renderer(Palette theme)
         {
-            _rings = new RingsPainter(_p);
-            _tapes = new TapesPainter(_p);
+            Build(theme);
             for (int i = 0; i < _statusWidth.Length; i++) _statusWidth[i] = -1;
             _msgPill = RoundRect(6, H - Hdr + 2, W - 12, Hdr - 6, 6);
+        }
+
+        private void Build(Palette theme)
+        {
+            _p = new Paints(theme);
+            _rings = new RingsPainter(_p);
+            _tapes = new TapesPainter(_p);
+        }
+
+        internal Paints PaintsForTest { get { return _p; } }
+
+        /// <summary>The theme in use.</summary>
+        public Palette Theme { get { return _p.Theme; } }
+
+        /// <summary>Switches colours: builds the new paint objects first, then disposes the old ones. UI thread only, like painting.</summary>
+        public void SetTheme(Palette theme)
+        {
+            if (_disposed || theme == null || ReferenceEquals(theme, _p.Theme)) return;
+            var oldP = _p; var oldR = _rings; var oldT = _tapes;
+            Build(theme);
+            oldR.Dispose(); oldT.Dispose(); oldP.Dispose();
         }
 
         internal static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
@@ -131,7 +154,7 @@ namespace MotorGuard.Plugin
             else if (active != HeaderButton.None)
             {
                 float cx = ButtonX(active);
-                g.FillRectangle(_p.Surf2, cx - 9, 3, 18, 16);
+                g.FillRectangle(_p.Hover, cx - 9, 3, 18, 16);
             }
             float y = Hdr / 2;
             // close

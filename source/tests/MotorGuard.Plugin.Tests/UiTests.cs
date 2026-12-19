@@ -252,7 +252,7 @@ namespace MotorGuard.Plugin.Tests
             using (var w = new MotorWindow(cfg, path, new FaultGuard(log, "t"), log))
             {
                 var texts = w.WindowMenu.Items.Cast<ToolStripItem>().Where(i => !(i is ToolStripSeparator)).Select(i => i.Text).ToArray();
-                Assert.AreEqual("Rings|Tapes|Background|Transparent design|Pin on top|Size|Close", string.Join("|", texts));
+                Assert.AreEqual("Rings|Tapes|Theme|Background|Transparent design|Rounded corners|Pin on top|Size|Close", string.Join("|", texts));
                 foreach (var t in texts) Assert.IsFalse(t.Any(ch => ch >= 0x400 && ch <= 0x4FF), "menu must be English: " + t);
 
                 ((ToolStripMenuItem)w.WindowMenu.Items[1]).PerformClick();   // Tapes
@@ -732,7 +732,7 @@ namespace MotorGuard.Plugin.Tests
             Assert.IsTrue(p.Exit());
             Assert.IsTrue(p.Exit(), "double exit is safe");
             Assert.AreEqual("MotorGuard", p.Name);
-            Assert.AreEqual("1.4.0", p.Version);
+            Assert.AreEqual("1.5.0", p.Version);
         }
     }
 }

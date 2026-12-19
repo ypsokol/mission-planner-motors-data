@@ -16,7 +16,9 @@ Shows load (A) and temperature (°C) of all four motors of a quad, with one red 
 - **Close:** ✕ in the window header (the window is hidden; reopen it from the map menu).
 - **Remembers open state:** if the window was open when Mission Planner closed, it opens again by itself at the next start, at the same place. If you closed it with ✕ (or Close in the menu), it stays closed until you choose it from the map menu.
 - **Pin:** the pin button keeps the window on top (green = pinned).
-- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Background, Transparent design, Pin on top, Size (100–200 %), Close.
+- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Theme, Background, Transparent design, Rounded corners, Pin on top, Size (100–200 %), Close.
+- **Theme** (Classic · Improved · Graphite · Night ops · High contrast · Ocean · Warm sand): the colours of the window. Classic is the look before 1.5.0 and stays the default. Green / yellow / red still only mean a value's status in every theme.
+- **Rounded corners** (on/off): off gives a square window. Works with every look and size.
 - **Background** (100 % solid · 80 · 60 · 40 · 20 %): fades only the dark plate behind the gauges. Rings, numbers, buttons and the notification stay 100 % solid.
 - **Transparent design** (on/off): no background at all. Picking a Background level turns it off again.
 - When the background is not solid, •••, pin and ✕ sit on round dark plates, and grey status text and Tapes readouts get solid plates too.
@@ -50,6 +52,8 @@ Colours on the gauges: green below 75 % of the limit, amber from 75 %, red above
 visible=1          # window was open at last exit (written by the plugin)
 bg_opacity=100     # 100, 80, 60, 40, 20
 transparent=0
+theme=Classic      # Classic, Improved, Graphite, Night ops, High contrast, Ocean, Warm sand (unknown = Classic)
+rounded=1          # 1 rounded corners, 0 square
 overload_a=100
 thrust_loss_a=120
 overheat_c=100
@@ -65,6 +69,12 @@ Invalid values fall back to safe defaults. Log: `%LOCALAPPDATA%\MotorGuard\motor
 - Never writes parameters, never sends anything to the vehicle, never changes Mission Planner settings, no event subscriptions on Mission Planner objects, no hooks, no P/Invoke.
 - Faded and transparent looks use two of the plugin's own windows (a background window with WinForms `Opacity` under a see-through interface window with `TransparencyKey`); Windows does the blending.
 - Reads telemetry only while its window is open (10 times per second, driven by Mission Planner's own plugin loop).
+
+## Changes in 1.5.0
+
+- Colour themes from the right-click menu (Theme): Classic (the old look, default), Improved, Graphite, Night ops, High contrast, Ocean, Warm sand. The theme is remembered.
+- Rounded corners can be switched off (Rounded corners in the menu).
+- Code only: window code shared between the two windows, renderer split into colours / Rings / Tapes. Classic looks pixel for pixel like 1.4.0.
 
 ## Changes in 1.4.0
 

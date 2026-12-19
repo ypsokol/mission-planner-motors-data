@@ -13,19 +13,19 @@ namespace MotorGuard.Plugin
         private static readonly int[] TapeOrder = { 2, 0, 1, 3 }; // left to right: M3 M1 M2 M4 (front pair first)
         private const float TapeTop = Hdr + 22, TapeBot = Hdr + 116;
 
-        private readonly Palette _p;
+        private readonly Paints _p;
         private readonly Brush[] _tapeGlow = new Brush[4];
         private readonly GraphicsPath[] _tapeGlowPath = new GraphicsPath[4];
         private readonly PointF[] _tri = new PointF[3];
 
-        public TapesPainter(Palette palette)
+        public TapesPainter(Paints palette)
         {
             _p = palette;
             for (int i = 0; i < 4; i++)
             {
                 float x = 10 + i * 52 - 3;
                 _tapeGlowPath[i] = RoundRect(x, Hdr + 4, 50, 161, 7);
-                _tapeGlow[i] = new LinearGradientBrush(new PointF(0, Hdr + 4), new PointF(0, Hdr + 165), Palette.Hex(0x8E2430), Palette.Hex(0x400C11));
+                _tapeGlow[i] = new LinearGradientBrush(new PointF(0, Hdr + 4), new PointF(0, Hdr + 165), _p.Theme.AlarmGlowTop, _p.Theme.AlarmGlowTapeBottom);
             }
         }
 

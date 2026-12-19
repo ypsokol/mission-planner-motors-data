@@ -14,7 +14,7 @@
           "build/Microsoft.NETFramework.ReferenceAssemblies.net472.targets": {}
         }
       },
-      "MotorGuard.Core/1.4.0": {
+      "MotorGuard.Core/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "compile": {
@@ -24,7 +24,7 @@
           "bin/placeholder/MotorGuard.Core.dll": {}
         }
       },
-      "nunit.framework/1.4.0": {
+      "nunit.framework/1.5.0": {
         "type": "project",
         "framework": ".NETFramework,Version=v4.7.2",
         "compile": {
@@ -428,12 +428,12 @@
         "microsoft.netframework.referenceassemblies.net472.nuspec"
       ]
     },
-    "MotorGuard.Core/1.4.0": {
+    "MotorGuard.Core/1.5.0": {
       "type": "project",
       "path": "../../src/MotorGuard.Core/MotorGuard.Core.csproj",
       "msbuildProject": "../../src/MotorGuard.Core/MotorGuard.Core.csproj"
     },
-    "nunit.framework/1.4.0": {
+    "nunit.framework/1.5.0": {
       "type": "project",
       "path": "../../tools/NUnitShim/NUnitShim.csproj",
       "msbuildProject": "../../tools/NUnitShim/NUnitShim.csproj"
@@ -442,15 +442,15 @@
   "projectFileDependencyGroups": {
     "net472": [
       "Microsoft.NETFramework.ReferenceAssemblies >= 1.0.3",
-      "MotorGuard.Core >= 1.4.0",
-      "nunit.framework >= 1.4.0"
+      "MotorGuard.Core >= 1.5.0",
+      "nunit.framework >= 1.5.0"
     ]
   },
   "packageFolders": {
     "C:\\Users\\Yurii\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.4.0",
+    "version": "1.5.0",
     "restore": {
       "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tests\\MotorGuard.Tests\\MotorGuard.Tests.csproj",
       "projectName": "MotorGuard.Tests",
