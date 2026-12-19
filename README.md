@@ -1,0 +1,96 @@
+# MotorGuard 1.4.0 — Mission Planner plugin
+
+Shows load (A) and temperature (°C) of all four motors of a quad, with one red notification when something is wrong.
+
+## Install
+
+1. Close Mission Planner.
+2. **Unblock the zip first:** right-click the zip → Properties → tick **Unblock** → OK. (Windows blocks DLLs from downloaded zips; a blocked plugin silently does not load.)
+3. Unpack and copy `plugin/MotorGuard.dll` into Mission Planner's `plugins` folder
+   (usually `C:\Program Files (x86)\Mission Planner\plugins`).
+4. Start Mission Planner.
+
+## Use
+
+- **Open:** Flight Data → right-click the map → **Motors: load and temperature**.
+- **Close:** ✕ in the window header (the window is hidden; reopen it from the map menu).
+- **Remembers open state:** if the window was open when Mission Planner closed, it opens again by itself at the next start, at the same place. If you closed it with ✕ (or Close in the menu), it stays closed until you choose it from the map menu.
+- **Pin:** the pin button keeps the window on top (green = pinned).
+- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Background, Transparent design, Pin on top, Size (100–200 %), Close.
+- **Background** (100 % solid · 80 · 60 · 40 · 20 %): fades only the dark plate behind the gauges. Rings, numbers, buttons and the notification stay 100 % solid.
+- **Transparent design** (on/off): no background at all. Picking a Background level turns it off again.
+- When the background is not solid, •••, pin and ✕ sit on round dark plates, and grey status text and Tapes readouts get solid plates too.
+- With a faded background you can drag and right-click anywhere on the window. In the transparent design, clicks between the gauges go to the map: drag and right-click on a gauge or a button plate.
+- **Move:** drag anywhere except the buttons.
+
+Motors use ArduPilot Quad X numbering: M1 front-right, M2 rear-left, M3 front-left, M4 rear-right.
+In the Rings design each ring sits where its motor is on the frame (nose triangle = front): the big number is load in A, the number in the gap at the bottom is temperature in °C.
+
+## Notifications (one at a time, red)
+
+| Condition (any motor)   | Text            |
+|-------------------------|-----------------|
+| load > 120 A            | **Потеря тяги** |
+| temperature > 100 °C    | **Перегрев**    |
+| load > 100 A            | **Перегрузка**  |
+
+Priority when several are true: Потеря тяги → Перегрев → Перегрузка.
+Every motor that is over a limit gets a red background, independently.
+There is no delay and no smoothing: an alarm appears on the first sample above the limit and clears on the first sample at or below it.
+
+Grey status texts: **No link** (port closed or no packet for 5 s; last values stay, greyed) and **No ESC data** (no ESC current, temperature or voltage at all — the ESCs send no telemetry; check ESC telemetry setup).
+
+Colours on the gauges: green below 75 % of the limit, amber from 75 %, red above the limit. The white tick is the 100 A limit; the small marker is the highest load since arming.
+
+## Settings file
+
+`%LOCALAPPDATA%\MotorGuard\settings.ini` (written by the plugin; edit only while Mission Planner is closed):
+
+```
+visible=1          # window was open at last exit (written by the plugin)
+bg_opacity=100     # 100, 80, 60, 40, 20
+transparent=0
+overload_a=100
+thrust_loss_a=120
+overheat_c=100
+lost_after_s=5
+```
+
+Invalid values fall back to safe defaults. Log: `%LOCALAPPDATA%\MotorGuard\motorguard.log` (capped at 256 KB).
+
+## What the plugin does and does not touch
+
+- Adds one item to the Flight Data map right-click menu; removes it when Mission Planner closes.
+- Reads only: `MainV2.comPort` → `MAV` → `cs` → `esc1..4_curr`, `esc1..4_temp`, `esc1..4_volt` (only to see that ESC telemetry is present), `armed`, plus `MAV.lastvalidpacket` and `BaseStream.IsOpen`.
+- Never writes parameters, never sends anything to the vehicle, never changes Mission Planner settings, no event subscriptions on Mission Planner objects, no hooks, no P/Invoke.
+- Faded and transparent looks use two of the plugin's own windows (a background window with WinForms `Opacity` under a see-through interface window with `TransparencyKey`); Windows does the blending.
+- Reads telemetry only while its window is open (10 times per second, driven by Mission Planner's own plugin loop).
+
+## Changes in 1.4.0
+
+- Background opacity (100/80/60/40/20 %) for the background only, and a separate Transparent design, both in the right-click menu; buttons, status text and Tapes readouts on solid plates when see-through.
+
+## Changes in 1.3.0
+
+- Rings design: much bigger numbers (load 28 px, 23 px from 100 A up so it stays inside the ring; temperature 15 px in the ring gap). Motor labels removed from the rings; Tapes keeps M1–M4.
+
+## Changes in 1.2.0
+
+- **Fixed: always "No link" outside UTC.** Mission Planner stamps packets in UTC; 1.1.0 compared them with local time, so in Ukraine (UTC+2) every packet looked 2 hours old.
+- **Fixed: "No link" forever on PCs running more than 24.9 days** (a millisecond counter that turns negative was used for retry timing).
+- **Fixed: reading stopped for the whole session** after 50 Mission Planner errors (e.g. during reconnects). It now slows to once per second and returns to full speed on the first good read.
+- "No ESC data" no longer appears on the ground when the ESCs report voltage but 0 A and no temperature.
+- The window is asked to repaint only when a value changes.
+
+## Known limits
+
+- Quad only (four motors). Values come from ESC telemetry; most ESCs report ESC temperature, not motor temperature.
+- If ESC telemetry stops while MAVLink keeps running, Mission Planner keeps the last ESC values and so does the plugin (no timer by design).
+- The whole window repaints when a value changes (simple, may flicker slightly).
+- Window corners are cut by a window region, so on Windows they look slightly jagged.
+- Faded/transparent looks: smoothed edges of gauges show a thin dark outline over the map (intended, like a shadow). Not yet seen on a real Windows desktop: please send a zoomed screenshot. On Windows 7 with the basic theme, blending runs on the CPU and costs more.
+- Built and tested on Linux/Mono against Mission Planner stubs. Not yet run inside real Mission Planner on Windows.
+
+## Build from source
+
+See `source/TESTING.md`. One command: `./build-offline.sh` (or `--quick`).

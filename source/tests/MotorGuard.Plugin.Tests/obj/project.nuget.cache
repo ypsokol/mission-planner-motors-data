@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "P5U080w6Wkg=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tests\\MotorGuard.Plugin.Tests\\MotorGuard.Plugin.Tests.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Yurii\\.nuget\\packages\\microsoft.netframework.referenceassemblies\\1.0.3\\microsoft.netframework.referenceassemblies.1.0.3.nupkg.sha512",
+    "C:\\Users\\Yurii\\.nuget\\packages\\microsoft.netframework.referenceassemblies.net472\\1.0.3\\microsoft.netframework.referenceassemblies.net472.1.0.3.nupkg.sha512",
+    "C:\\Users\\Yurii\\.nuget\\packages\\nunit\\3.14.0\\nunit.3.14.0.nupkg.sha512"
+  ],
+  "logs": []
+}

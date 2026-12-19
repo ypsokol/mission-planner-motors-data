@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plays Mission Planner: loads MotorGuard.dll with Assembly.LoadFile, drives Init/Loaded/Loop/Exit like MP does. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>E2EHost</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StubRelease/MissionPlanner.csproj" Private="false" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

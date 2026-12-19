@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One self-contained DLL: Core sources are compiled in, so plugins/ gets a single file. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>MotorGuard</AssemblyName>
+    <RootNamespace>MotorGuard.Plugin</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../MotorGuard.Core/*.cs" Link="Core/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <!-- Mission Planner: stubs offline, the real MissionPlanner.exe when MP_DIR is given. Never copied to output. -->
+  <ItemGroup Condition="'$(UseRefStubs)' == 'true'">
+    <ProjectReference Include="../../refstubs/MissionPlanner/MissionPlanner.csproj" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseRefStubs)' != 'true'">
+    <Reference Include="MissionPlanner">
+      <HintPath>$(MP_DIR)/MissionPlanner.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

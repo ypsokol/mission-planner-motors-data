@@ -1,0 +1,47 @@
+# MotorGuard — knowledge file
+
+Mission Planner plugin (.NET Framework 4.7.2, WinForms) showing load and temperature of 4 motors (Quad X).
+Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the result.
+
+## Owner decisions (keep)
+
+- Only the three red notifications are Russian: Потеря тяги (> 120 A), Перегрев (> 100 °C), Перегрузка (> 100 A); priority in that order; one at a time; text only (no motor, no value). Everything else is English, including "No link" / "No ESC data".
+- Red background on every motor over any limit, independently.
+- No debounce, no hysteresis, no smoothing, no timers of our own. Updates are driven by Mission Planner's plugin `Loop()` (loopratehz = 10) and only while the window is open.
+- Open from the Flight Data map right-click menu only. No listeners or changes to Mission Planner apart from that one menu item (removed in Exit).
+- Rings text = design "2b" (1.3.0): load 28 px (23 px when >= 100), temperature 15 px in the bottom gap, no M labels on rings.
+- 1.4.0 looks: menu Background 100/80/60/40/20 % (background only) and Transparent design. Two own windows: `Backdrop` (Opacity, owns the interface, forwards mouse, shares the menu) under `MotorWindow` (TransparencyKey = `Renderer.Key` #0B0C0E when `Config.SeeThrough`). Plates for buttons, grey status, Tapes labels/readouts when see-through. Key-colour proof test guards that nothing is drawn in the key colour.
+- Designs: Rings (default) and Tapes, switched from the window menu (right click or •••). Header: ••• menu, pin, close. Close = hide.
+- First release may flicker: whole-window repaint on change (DoubleBuffered).
+- One edition only (no side-by-side build). No image docs / guide PNG.
+- 1.1.0: open state remembered (`visible` in settings.ini). ShowNear saves visible=1 at once (no timer); ✕/Close saves visible=0; Exit calls `MotorWindow.Shutdown()` which keeps the real state; `Loaded()` reopens after adding the menu item (also when the map menu is missing). Pattern taken from MissionMap 1.2.0, without its 2 s delayed save.
+
+## Layout
+
+- `src/MotorGuard.Core` — engine (limits, link, peaks), config/settings store, log, fault guard, cached number strings. No WinForms, no MP.
+- `src/MotorGuard.Plugin` — compiles Core sources in, so the release is a single `MotorGuard.dll`.
+  - `MpReader.cs`: `MpNames` allowlist + compiled read-only getters (Expression property/field access, no boxing). Re-resolves when runtime types change; ResolveMain retries every 5 s.
+  - `Renderer.cs`: both designs in logical 224 × 214 units, scaled by transform; all GDI objects created once.
+  - `MotorWindow.cs`: borderless tool window, WS_EX_NOACTIVATE + MA_NOACTIVATE, manual drag, region for rounded corners, menu.
+  - `MotorGuardPlugin.cs`: lifecycle; FDMenuMap read through the allowlisted getter.
+- `refstubs/` compile-time MP stub; `tools/E2E` two runtime MP shapes + host; `tools/Audit` metadata audit; `tools/NUnitShim`, `tools/TestRunner`.
+
+## Lessons (real Mission Planner, checked against master source 8563161)
+
+- `MAVState.lastvalidpacket = DateTime.UtcNow` (UTC!). Compare in the stamp's own Kind (`MotorEngine.PacketAgeSeconds`). It lives on MAVState, not MAVLinkInterface.
+- `MainV2.comPort` static property; `MAVLinkInterface.MAV` and `BaseStream` properties; `MAVState.cs` field; `CurrentState.escN_curr/_temp/_volt` and `armed` are float/bool auto-properties (escN_curr = cA/100).
+- `Plugin.loopratehz` and `NextRun` are virtual. Loop runs on one background thread shared by all plugins (exceptions logged by MP); Loaded runs on the UI thread via PluginInit; Exit runs on the plugin thread while the UI pumps DoEvents.
+- Never use Environment.TickCount for time (negative after 24.9 days); use `Clock.Seconds` (Stopwatch).
+- Faults from Mission Planner objects must never switch the plugin off: back off, recover on first good read.
+- Tests must run outside UTC (TZ=Europe/Kyiv) and stubs must behave like MP over time (moving packet stamp).
+
+## Lessons (Mono / runtime)
+
+- `Control.DeviceDpi` does not exist on Mono (and older runtimes): JIT fails before the try block. Use `CreateGraphics().DpiX`.
+- libgdiplus drops a string whose line height exceeds its layout rectangle even with NoClip: give text boxes headroom (UI test `HasText` guards it).
+- Mono's ToolStripManager keeps disposed ContextMenuStrips alive; lambdas on menu items then keep the window alive. Use named handlers and unsubscribe in Dispose. Real use creates one window per session (close only hides).
+- Test previews go next to the test DLL (`typeof(Ui).Assembly.Location`), not the runner's folder.
+
+## Release checklist
+
+Bump `Directory.Build.props` version; `./build-offline.sh`; update README / TESTING / this file; zip `MotorGuard-x.y.z/` with `plugin/`, `source/` (no bin/obj/out), README; unzip fresh and run `./build-offline.sh --quick`.

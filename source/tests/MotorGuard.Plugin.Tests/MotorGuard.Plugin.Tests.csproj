@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>MotorGuard.Plugin.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/MotorGuard.Plugin/MotorGuard.Plugin.csproj" />
+    <ProjectReference Include="../../refstubs/MissionPlanner/MissionPlanner.csproj" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseNUnitShim)' == 'true'">
+    <ProjectReference Include="../../tools/NUnitShim/NUnitShim.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseNUnitShim)' != 'true'">
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
+</Project>

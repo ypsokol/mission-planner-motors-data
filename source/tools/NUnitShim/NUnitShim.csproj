@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline stand-in for the parts of NUnit the tests use. Assembly is named nunit.framework on purpose. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>nunit.framework</AssemblyName>
+    <RootNamespace>NUnit.Framework</RootNamespace>
+  </PropertyGroup>
+</Project>

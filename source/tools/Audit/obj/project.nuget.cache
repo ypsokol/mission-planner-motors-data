@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "dgSpecHash": "K2mCDYcKnvE=",
+  "success": false,
+  "projectFilePath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1100",
+      "level": "Error",
+      "message": "Unable to resolve 'Microsoft.NETCore.App.Ref (= 8.0.34)' for 'net8.0'.",
+      "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "filePath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "libraryId": "Microsoft.NETCore.App.Ref",
+      "targetGraphs": [
+        "net8.0"
+      ]
+    },
+    {
+      "code": "NU1100",
+      "level": "Error",
+      "message": "Unable to resolve 'Microsoft.WindowsDesktop.App.Ref (= 8.0.34)' for 'net8.0'.",
+      "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "filePath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "libraryId": "Microsoft.WindowsDesktop.App.Ref",
+      "targetGraphs": [
+        "net8.0"
+      ]
+    },
+    {
+      "code": "NU1100",
+      "level": "Error",
+      "message": "Unable to resolve 'Microsoft.AspNetCore.App.Ref (= 8.0.34)' for 'net8.0'.",
+      "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "filePath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "libraryId": "Microsoft.AspNetCore.App.Ref",
+      "targetGraphs": [
+        "net8.0"
+      ]
+    },
+    {
+      "code": "NU1100",
+      "level": "Error",
+      "message": "Unable to resolve 'Microsoft.NETCore.App.Host.win-x64 (= 8.0.34)' for 'net8.0'.",
+      "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "filePath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\Audit\\Audit.csproj",
+      "libraryId": "Microsoft.NETCore.App.Host.win-x64",
+      "targetGraphs": [
+        "net8.0"
+      ]
+    }
+  ]
+}

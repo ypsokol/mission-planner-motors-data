@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- E2E stand-in for MissionPlanner.exe, "Dev" member shapes. Test only, never shipped. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>MissionPlanner</AssemblyName>
+    <RootNamespace>MissionPlanner</RootNamespace>
+    <DefineConstants>$(DefineConstants);SHAPE_DEV</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../StubShared/*.cs" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>
