@@ -7,3 +7,4 @@ C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Plugin\obj\Re
 C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Plugin\obj\Release\MotorGuard.Plugin.csproj.CoreCompileInputs.cache
 C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Plugin\obj\Release\MotorGuard.dll
 C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Plugin\obj\Release\MotorGuard.pdb
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Plugin\obj\Release\MotorGuard.Plugin.sourcelink.json

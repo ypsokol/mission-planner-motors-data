@@ -184,7 +184,6 @@ namespace MotorGuard.Plugin
                 // A getter threw (e.g. object disposed mid-reconnect). Report and show "no link" for this sample.
                 _guard.Report(Sites.Reader, "read", ex);
                 engine.SetLink(false, double.NaN);
-                _comType = null; _mavType = null; _csType = null; _streamType = null;
             }
         }
 

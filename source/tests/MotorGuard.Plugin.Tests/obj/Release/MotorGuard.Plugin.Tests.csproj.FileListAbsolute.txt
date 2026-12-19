@@ -14,3 +14,4 @@ C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Plugin.Test
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Plugin.Tests\obj\Release\MotorGua.506EC3FE.Up2Date
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Plugin.Tests\obj\Release\MotorGuard.Plugin.Tests.dll
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Plugin.Tests\obj\Release\MotorGuard.Plugin.Tests.pdb
+C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Plugin.Tests\obj\Release\MotorGuard.Plugin.Tests.sourcelink.json

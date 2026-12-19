@@ -7,3 +7,4 @@ C:\Users\Yurii\Documents\projects\MotorGuard\source\tools\NUnitShim\obj\Release\
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tools\NUnitShim\obj\Release\NUnitShim.csproj.CoreCompileInputs.cache
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tools\NUnitShim\obj\Release\nunit.framework.dll
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tools\NUnitShim\obj\Release\nunit.framework.pdb
+C:\Users\Yurii\Documents\projects\MotorGuard\source\tools\NUnitShim\obj\Release\NUnitShim.sourcelink.json

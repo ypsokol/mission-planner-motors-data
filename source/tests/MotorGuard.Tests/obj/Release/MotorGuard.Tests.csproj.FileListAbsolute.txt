@@ -12,3 +12,4 @@ C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Tests\obj\R
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Tests\obj\Release\MotorGua.A3A90EC4.Up2Date
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Tests\obj\Release\MotorGuard.Tests.dll
 C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Tests\obj\Release\MotorGuard.Tests.pdb
+C:\Users\Yurii\Documents\projects\MotorGuard\source\tests\MotorGuard.Tests\obj\Release\MotorGuard.Tests.sourcelink.json

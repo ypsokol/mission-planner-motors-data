@@ -307,7 +307,9 @@ internal static class Program
 
         _runLoop = false; loop.Join();
         Check(_loopFalse == 0, "Loop always returned true");
-        Check(_plugin.Exit(), "Exit returns true");
+        bool exited = false;
+        var exitThread = new Thread(() => exited = _plugin.Exit()); exitThread.Start(); exitThread.Join();   // MP calls Exit on its plugin thread
+        Check(exited, "Exit (from plugin thread) returns true");
         Check(WaitFor(() => map.Items.Count == before), "Exit removes the menu item");
         Check(WaitFor(() => window.IsDisposed), "Exit disposes the window");
         Check(backdrop.IsDisposed, "Exit disposes the backdrop");

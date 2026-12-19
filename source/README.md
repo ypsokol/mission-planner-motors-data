@@ -70,6 +70,13 @@ Invalid values fall back to safe defaults. Log: `%LOCALAPPDATA%\MotorGuard\motor
 - Faded and transparent looks use two of the plugin's own windows (a background window with WinForms `Opacity` under a see-through interface window with `TransparencyKey`); Windows does the blending.
 - Reads telemetry only while its window is open (10 times per second, driven by Mission Planner's own plugin loop).
 
+## Changes in 1.5.1
+
+- **Fixed: window could stay blank** after a burst of failed paints (screen lock, remote desktop) until Mission Planner restarted. It now keeps repainting.
+- **Fixed: Mission Planner's screen could stall** while the plugin read a slow or reconnecting link; reads no longer block painting.
+- **Fixed: closing Mission Planner** could dispose the plugin windows on the wrong thread.
+- Reconnects no longer rebuild all telemetry readers on every failed read.
+
 ## Changes in 1.5.0
 
 - Colour themes from the right-click menu (Theme): Classic (the old look, default), Improved, Graphite, Night ops, High contrast, Ocean, Warm sand. The theme is remembered.

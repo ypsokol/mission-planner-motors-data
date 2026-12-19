@@ -432,7 +432,7 @@
     "C:\\Users\\Yurii\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.5.0",
+    "version": "1.5.1",
     "restore": {
       "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\TestRunner\\TestRunner.csproj",
       "projectName": "TestRunner",

@@ -15,8 +15,6 @@ namespace MotorGuard.Plugin
     /// </summary>
     internal sealed class MotorWindow : NoActivateWindow
     {
-        private const int MaxPaintFaults = 20;
-
         private readonly Config _cfg;
         private readonly string _settingsPath;
         private readonly ILogSink _log;
@@ -41,7 +39,6 @@ namespace MotorGuard.Plugin
         private HeaderButton _hover = HeaderButton.None, _pressed = HeaderButton.None;
         private bool _dragging;
         private Point _dragOffset;
-        private bool _paintBroken;
 
         public MotorWindow(Config cfg, string settingsPath, FaultGuard guard, ILogSink log) : base(guard, "")
         {
@@ -220,13 +217,14 @@ namespace MotorGuard.Plugin
         public void PostData(MpReader reader, MotorEngine engine, bool fault)
         {
             if (!_visible || IsDisposed) return;
+            // Mission Planner getters run outside the lock, so a slow one never stalls the paint on the UI thread.
+            if (!fault)
+            {
+                reader.Read(engine, Clock.Seconds);
+                engine.Update();
+            }
             lock (_sync)
             {
-                if (!fault)
-                {
-                    reader.Read(engine, Clock.Seconds);
-                    engine.Update();
-                }
                 _pending.From(engine, fault);
                 if (!_pending.DataDiffers(_posted)) return;   // nothing visible changed: no UI work, no allocation
                 _posted.CopyFrom(_pending);
@@ -261,13 +259,12 @@ namespace MotorGuard.Plugin
             try
             {
                 SnapshotPaint();
-                if (_paintBroken) { e.Graphics.Clear(BackColor); return; }
                 _renderer.Paint(e.Graphics, _scale, _cfg.Design, _paint, _cfg);
                 Guard.Ok(Sites.Paint);
             }
             catch (Exception ex)
             {
-                if (Guard.Report(Sites.Paint, "paint", ex) >= MaxPaintFaults) _paintBroken = true;
+                Guard.Report(Sites.Paint, "paint", ex);   // a failed paint retries on the next one; the log is throttled
                 try { e.Graphics.Clear(BackColor); } catch { }
             }
         }

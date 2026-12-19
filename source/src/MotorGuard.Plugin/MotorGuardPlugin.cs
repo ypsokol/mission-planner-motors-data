@@ -179,8 +179,10 @@ namespace MotorGuard.Plugin
                     }
                     catch (Exception ex) { Report(Sites.Exit, "cleanup", ex); }
                 };
-                Control owner = menu != null && !menu.IsDisposed ? (Control)menu : w != null && !w.IsDisposed ? w : null;
-                if (owner != null && owner.IsHandleCreated && owner.InvokeRequired) owner.BeginInvoke(cleanup);
+                // Exit runs on the plugin thread: marshal to whichever of our window / the map menu has a UI handle.
+                Control owner = w != null && !w.IsDisposed && w.IsHandleCreated ? w
+                    : menu != null && !menu.IsDisposed && menu.IsHandleCreated ? (Control)menu : null;
+                if (owner != null && owner.InvokeRequired) owner.BeginInvoke(cleanup);
                 else cleanup();
                 _menuItem = null; _hostMenu = null; _window = null;
                 _guard?.Info("exit");

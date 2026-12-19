@@ -7,3 +7,4 @@ C:\Users\Yurii\Documents\projects\MotorGuard\source\refstubs\MissionPlanner\obj\
 C:\Users\Yurii\Documents\projects\MotorGuard\source\refstubs\MissionPlanner\obj\Release\MissionPlanner.csproj.CoreCompileInputs.cache
 C:\Users\Yurii\Documents\projects\MotorGuard\source\refstubs\MissionPlanner\obj\Release\MissionPlanner.dll
 C:\Users\Yurii\Documents\projects\MotorGuard\source\refstubs\MissionPlanner\obj\Release\MissionPlanner.pdb
+C:\Users\Yurii\Documents\projects\MotorGuard\source\refstubs\MissionPlanner\obj\Release\MissionPlanner.sourcelink.json
