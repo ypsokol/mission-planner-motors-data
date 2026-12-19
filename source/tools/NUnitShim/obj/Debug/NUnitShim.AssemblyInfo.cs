@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyCopyrightAttribute("MotorGuard")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.5.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.5.0+7e9a1b775da66e81471fee684402f247def092f4")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.5.0+2ec27f7e9bb08c87afe4c8c48ffdb6023bb8d88c")]
 [assembly: System.Reflection.AssemblyProductAttribute("MotorGuard")]
 [assembly: System.Reflection.AssemblyTitleAttribute("nunit.framework")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.5.0.0")]
