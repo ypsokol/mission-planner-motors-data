@@ -1,35 +1,24 @@
 using System;
 using System.Drawing;
+using System.Collections.Generic;
 using System.Threading;
 using System.Windows.Forms;
 using MotorGuard.Core;
 
 namespace MotorGuard.Plugin
 {
-    /// <summary>Monotonic seconds since the plugin loaded. Environment.TickCount wraps negative after 24.9 days of PC uptime.</summary>
-    internal static class Clock
-    {
-        private static readonly System.Diagnostics.Stopwatch Watch = System.Diagnostics.Stopwatch.StartNew();
-        public static double Seconds { get { return Watch.ElapsedTicks / (double)System.Diagnostics.Stopwatch.Frequency; } }
-    }
-
     /// <summary>
     /// The plugin's own borderless tool window (the interface). It never takes focus from Mission Planner.
     /// Data arrives from Plugin.Loop (Mission Planner's plugin thread) through PostData; painting is on the UI thread.
     /// When the background is faded or off, this window is see-through (TransparencyKey) and a Backdrop window
     /// with its own Opacity sits under it. Every entry point is guarded: nothing here can throw into Mission Planner.
     /// </summary>
-    internal sealed class MotorWindow : Form
+    internal sealed class MotorWindow : NoActivateWindow
     {
-        private const int WS_EX_TOOLWINDOW = 0x80;
-        private const int WS_EX_NOACTIVATE = 0x08000000;
-        private const int WM_MOUSEACTIVATE = 0x21;
-        private const int MA_NOACTIVATE = 3;
         private const int MaxPaintFaults = 20;
 
         private readonly Config _cfg;
         private readonly string _settingsPath;
-        private readonly FaultGuard _guard;
         private readonly ILogSink _log;
         private readonly Renderer _renderer = new Renderer();
         private readonly object _sync = new object();
@@ -41,6 +30,7 @@ namespace MotorGuard.Plugin
         private volatile bool _visible;
 
         private readonly ContextMenuStrip _menu = new ContextMenuStrip();
+        private readonly List<ToolStripMenuItem> _handled = new List<ToolStripMenuItem>();   // items with our click handler
         private readonly ToolStripMenuItem _miRings, _miTapes, _miBg, _miTransparent, _miPin, _miSize, _miClose;
         private readonly ToolStripMenuItem[] _miScales = new ToolStripMenuItem[4];
         private readonly ToolStripMenuItem[] _miBgLevels = new ToolStripMenuItem[5];
@@ -52,50 +42,40 @@ namespace MotorGuard.Plugin
         private Point _dragOffset;
         private bool _paintBroken;
 
-        public MotorWindow(Config cfg, string settingsPath, FaultGuard guard, ILogSink log)
+        public MotorWindow(Config cfg, string settingsPath, FaultGuard guard, ILogSink log) : base(guard, "")
         {
             _cfg = cfg;
             _settingsPath = settingsPath;
-            _guard = guard;
             _log = log;
             _refresh = OnRefresh;
 
-            Text = Edition.WindowTitle;
-            FormBorderStyle = FormBorderStyle.None;
-            ShowInTaskbar = false;
-            StartPosition = FormStartPosition.Manual;
-            BackColor = Renderer.Background;
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             TopMost = _cfg.Pinned;
 
-            // Named handlers so Dispose can unsubscribe them: Mono's ToolStripManager keeps menus alive,
-            // and a live handler would keep this whole window alive with it.
-            _miRings = new ToolStripMenuItem("Rings");
-            _miTapes = new ToolStripMenuItem("Tapes");
+            // Every clickable item goes through Item(), so Dispose can unsubscribe them all (Mono's ToolStripManager
+            // keeps menus alive, and a live handler would keep this whole window alive with it).
+            _miRings = Item("Rings");
+            _miTapes = Item("Tapes");
             _miBg = new ToolStripMenuItem("Background");
-            _miTransparent = new ToolStripMenuItem("Transparent design");
-            _miTransparent.Click += OnMenuItem;
+            _miTransparent = Item("Transparent design");
             for (int i = 0; i < Config.AllowedBgOpacity.Length; i++)
             {
-                _miBgLevels[i] = new ToolStripMenuItem(Config.AllowedBgOpacity[i] + "%" + (i == 0 ? " (solid)" : ""));
-                _miBgLevels[i].Click += OnMenuItem;
+                _miBgLevels[i] = Item(Config.AllowedBgOpacity[i] + "%" + (i == 0 ? " (solid)" : ""));
                 _miBg.DropDownItems.Add(_miBgLevels[i]);
             }
-            _miPin = new ToolStripMenuItem("Pin on top");
+            _miPin = Item("Pin on top");
             _miSize = new ToolStripMenuItem("Size");
-            _miClose = new ToolStripMenuItem("Close");
-            _miRings.Click += OnMenuItem; _miTapes.Click += OnMenuItem; _miPin.Click += OnMenuItem; _miClose.Click += OnMenuItem;
+            _miClose = Item("Close");
             for (int i = 0; i < Config.AllowedScales.Length; i++)
             {
-                _miScales[i] = new ToolStripMenuItem(Config.AllowedScales[i] + "%") { Tag = Config.AllowedScales[i] };
-                _miScales[i].Click += OnMenuItem;
+                _miScales[i] = Item(Config.AllowedScales[i] + "%", Config.AllowedScales[i]);
                 _miSize.DropDownItems.Add(_miScales[i]);
             }
             _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, new ToolStripSeparator(), _miBg, _miTransparent, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
             ContextMenuStrip = _menu;   // right click; the ••• button opens the same menu
 
-            _backdrop = new Backdrop(this, _guard) { TopMost = _cfg.Pinned, ContextMenuStrip = _menu };
+            _backdrop = new Backdrop(this, Guard) { TopMost = _cfg.Pinned, ContextMenuStrip = _menu };
             Owner = _backdrop;          // owned window: the interface always stays above its backdrop
 
             ApplyScale();
@@ -104,42 +84,20 @@ namespace MotorGuard.Plugin
         }
 
         // ---------------- window behaviour ----------------
-        protected override bool ShowWithoutActivation { get { return true; } }
-
-        protected override CreateParams CreateParams
-        {
-            get
-            {
-                var cp = base.CreateParams;
-                cp.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-                return cp;
-            }
-        }
-
-        protected override void WndProc(ref Message m)
-        {
-            try
-            {
-                if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
-            }
-            catch (Exception ex) { _guard.Report(Sites.Window, "wndproc", ex); }
-            base.WndProc(ref m);
-        }
-
         public bool IsShown { get { return _visible; } }
         public float CurrentScale { get { return _scale; } }
 
         protected override void OnVisibleChanged(EventArgs e)
         {
             try { _visible = Visible; base.OnVisibleChanged(e); SyncBackdrop(); }
-            catch (Exception ex) { _guard.Report(Sites.Window, "visible", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Window, "visible", ex); }
         }
 
         // The backdrop follows the interface window (our own override, not an event subscription).
         protected override void OnLocationChanged(EventArgs e)
         {
             try { base.OnLocationChanged(e); if (_backdrop != null && _backdrop.Visible) _backdrop.Location = Location; }
-            catch (Exception ex) { _guard.Report(Sites.Window, "location", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Window, "location", ex); }
         }
 
         /// <summary>Shows, hides, places and fades the backdrop to match the interface window and settings.</summary>
@@ -168,7 +126,7 @@ namespace MotorGuard.Plugin
                 BackColor = see ? Renderer.Key : Renderer.Background;
                 TransparencyKey = see ? Renderer.Key : Color.Empty;
             }
-            catch (Exception ex) { _guard.Report(Sites.Window, "transparency", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Window, "transparency", ex); }
             SyncBackdrop();
             Invalidate();
         }
@@ -232,7 +190,7 @@ namespace MotorGuard.Plugin
             }
             catch (Exception ex)
             {
-                _guard.Report(Sites.Window, "dpi", ex);
+                Guard.Report(Sites.Window, "dpi", ex);
                 return 96f;
             }
         }
@@ -269,7 +227,7 @@ namespace MotorGuard.Plugin
                 lock (_sync) differs = _pending.DataDiffers(_paint);
                 if (differs) Invalidate();
             }
-            catch (Exception ex) { _guard.Report(Sites.Tick, "refresh", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Tick, "refresh", ex); }
         }
 
         // ---------------- painting ----------------
@@ -282,15 +240,14 @@ namespace MotorGuard.Plugin
         {
             try
             {
-                lock (_sync) _paint.CopyFrom(_pending);
-                _paint.Pinned = _cfg.Pinned; _paint.Hover = _hover; _paint.Pressed = _pressed;
+                SnapshotPaint();
                 if (_paintBroken) { e.Graphics.Clear(BackColor); return; }
                 _renderer.Paint(e.Graphics, _scale, _cfg.Design, _paint, _cfg);
-                _guard.Ok(Sites.Paint);
+                Guard.Ok(Sites.Paint);
             }
             catch (Exception ex)
             {
-                if (_guard.Report(Sites.Paint, "paint", ex) >= MaxPaintFaults) _paintBroken = true;
+                if (Guard.Report(Sites.Paint, "paint", ex) >= MaxPaintFaults) _paintBroken = true;
                 try { e.Graphics.Clear(BackColor); } catch { }
             }
         }
@@ -306,76 +263,63 @@ namespace MotorGuard.Plugin
         /// <summary>Renders the current state into a bitmap (used by tests and previews).</summary>
         public void RenderTo(Graphics g)
         {
+            SnapshotPaint();
+            _renderer.Paint(g, _scale, _cfg.Design, _paint, _cfg);
+        }
+
+        /// <summary>Copies the latest data plus the UI-thread header state into the paint state.</summary>
+        private void SnapshotPaint()
+        {
             lock (_sync) _paint.CopyFrom(_pending);
             _paint.Pinned = _cfg.Pinned; _paint.Hover = _hover; _paint.Pressed = _pressed;
-            _renderer.Paint(g, _scale, _cfg.Design, _paint, _cfg);
         }
 
         // ---------------- mouse ----------------
         private HeaderButton HitAt(Point client) { return Renderer.HitTest(client.X / _scale, client.Y / _scale); }
 
-        protected override void OnMouseDown(MouseEventArgs e)
+        internal override void HandleMouseDown(MouseEventArgs e)
         {
-            try { base.OnMouseDown(e); HandleMouseDown(e); }
-            catch (Exception ex) { _guard.Report(Sites.Mouse, "down", ex); }
+            if (e.Button != MouseButtons.Left) return;
+            var hit = HitAt(e.Location);
+            if (hit != HeaderButton.None) { _pressed = hit; Invalidate(); return; }
+            _dragging = true;
+            _dragOffset = new Point(Cursor.Position.X - Left, Cursor.Position.Y - Top);
+            Capture = true;
         }
 
-        protected override void OnMouseMove(MouseEventArgs e)
+        internal override void HandleMouseMove(MouseEventArgs e)
         {
-            try { base.OnMouseMove(e); HandleMouseMove(e); }
-            catch (Exception ex) { _guard.Report(Sites.Mouse, "move", ex); }
-        }
-
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            try { base.OnMouseUp(e); HandleMouseUp(e); }
-            catch (Exception ex) { _guard.Report(Sites.Mouse, "up", ex); }
-        }
-
-        internal void HandleMouseDown(MouseEventArgs e)
-        {
+            if (_dragging)
             {
-                if (e.Button != MouseButtons.Left) return;
-                var hit = HitAt(e.Location);
-                if (hit != HeaderButton.None) { _pressed = hit; Invalidate(); return; }
-                _dragging = true;
-                _dragOffset = new Point(Cursor.Position.X - Left, Cursor.Position.Y - Top);
-                Capture = true;
+                var c = Cursor.Position;
+                Location = new Point(c.X - _dragOffset.X, c.Y - _dragOffset.Y);
+                return;
             }
+            var hit = HitAt(e.Location);
+            if (hit != _hover) { _hover = hit; Invalidate(); }
         }
 
-        internal void HandleMouseMove(MouseEventArgs e)
+        internal override void HandleMouseUp(MouseEventArgs e)
         {
+            if (e.Button != MouseButtons.Left) return;
+            if (_dragging)
             {
-                if (_dragging)
-                {
-                    var c = Cursor.Position;
-                    Location = new Point(c.X - _dragOffset.X, c.Y - _dragOffset.Y);
-                    return;
-                }
-                var hit = HitAt(e.Location);
-                if (hit != _hover) { _hover = hit; Invalidate(); }
+                EndDrag();
+                _cfg.WindowX = Left; _cfg.WindowY = Top;
+                Save();
+                return;
             }
+            var hit = HitAt(e.Location);
+            var pressed = _pressed;
+            _pressed = HeaderButton.None;
+            Invalidate();
+            if (hit == pressed && hit != HeaderButton.None) PressButton(hit);
         }
 
-        internal void HandleMouseUp(MouseEventArgs e)
+        private void EndDrag()
         {
-            {
-                if (e.Button != MouseButtons.Left) return;
-                if (_dragging)
-                {
-                    _dragging = false;
-                    Capture = false;
-                    _cfg.WindowX = Left; _cfg.WindowY = Top;
-                    Save();
-                    return;
-                }
-                var hit = HitAt(e.Location);
-                var pressed = _pressed;
-                _pressed = HeaderButton.None;
-                Invalidate();
-                if (hit == pressed && hit != HeaderButton.None) PressButton(hit);
-            }
+            _dragging = false;
+            Capture = false;
         }
 
         protected override void OnMouseLeave(EventArgs e)
@@ -385,7 +329,7 @@ namespace MotorGuard.Plugin
                 base.OnMouseLeave(e);
                 if (_hover != HeaderButton.None) { _hover = HeaderButton.None; Invalidate(); }
             }
-            catch (Exception ex) { _guard.Report(Sites.Mouse, "leave", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Mouse, "leave", ex); }
         }
 
         /// <summary>Header button action (also used by tests).</summary>
@@ -407,8 +351,7 @@ namespace MotorGuard.Plugin
         {
             if (_cfg.Design == d) return;
             _cfg.Design = d;
-            UpdateMenuChecks();
-            Save();
+            Commit();
             Invalidate();
         }
 
@@ -420,8 +363,7 @@ namespace MotorGuard.Plugin
             _cfg.BgOpacity = percent;
             _cfg.Transparent = false;
             ApplyLook();
-            UpdateMenuChecks();
-            Save();
+            Commit();
         }
 
         /// <summary>Transparent design on/off: no background at all, buttons on their own plates.</summary>
@@ -429,8 +371,7 @@ namespace MotorGuard.Plugin
         {
             _cfg.Transparent = !_cfg.Transparent;
             ApplyLook();
-            UpdateMenuChecks();
-            Save();
+            Commit();
         }
 
         public void TogglePin()
@@ -438,8 +379,7 @@ namespace MotorGuard.Plugin
             _cfg.Pinned = !_cfg.Pinned;
             TopMost = _cfg.Pinned;
             SyncBackdrop();
-            UpdateMenuChecks();
-            Save();
+            Commit();
             Invalidate();
         }
 
@@ -448,14 +388,13 @@ namespace MotorGuard.Plugin
             if (Array.IndexOf(Config.AllowedScales, percent) < 0 || percent == _cfg.ScalePercent) return;
             _cfg.ScalePercent = percent;
             ApplyScale();
-            UpdateMenuChecks();
-            Save();
+            Commit();
         }
 
         /// <summary>Pilot closes the window (button or menu): it stays closed next time Mission Planner starts.</summary>
         public void CloseWindow()
         {
-            if (_dragging) { _dragging = false; Capture = false; }
+            if (_dragging) EndDrag();
             if (Visible) { _cfg.WindowX = Left; _cfg.WindowY = Top; }
             _cfg.Visible = false;
             Save();
@@ -465,7 +404,7 @@ namespace MotorGuard.Plugin
         /// <summary>Mission Planner is closing: remember whether the window was open, then hide.</summary>
         public void Shutdown()
         {
-            if (_dragging) { _dragging = false; Capture = false; }
+            if (_dragging) EndDrag();
             _cfg.Visible = Visible;
             if (Visible) { _cfg.WindowX = Left; _cfg.WindowY = Top; }
             Save();
@@ -484,9 +423,24 @@ namespace MotorGuard.Plugin
             for (int i = 0; i < _miScales.Length; i++) _miScales[i].Checked = Config.AllowedScales[i] == _cfg.ScalePercent;
         }
 
+        /// <summary>After a setting changed: refresh the menu ticks and write the settings file.</summary>
+        private void Commit()
+        {
+            UpdateMenuChecks();
+            Save();
+        }
+
+        private ToolStripMenuItem Item(string text, object tag = null)
+        {
+            var item = new ToolStripMenuItem(text) { Tag = tag };
+            item.Click += OnMenuItem;
+            _handled.Add(item);
+            return item;
+        }
+
         private void Save()
         {
-            if (!SettingsStore.Save(_settingsPath, _cfg, _log)) _guard.Report(Sites.Settings, "save", null);
+            if (!SettingsStore.Save(_settingsPath, _cfg, _log)) Guard.Report(Sites.Settings, "save", null);
         }
 
         private void OnMenuItem(object sender, EventArgs e)
@@ -501,7 +455,7 @@ namespace MotorGuard.Plugin
                 else if (Array.IndexOf(_miBgLevels, sender) >= 0) SetBgOpacity(Config.AllowedBgOpacity[Array.IndexOf(_miBgLevels, sender)]);
                 else if ((sender as ToolStripItem)?.Tag is int pct) SetScale(pct);
             }
-            catch (Exception ex) { _guard.Report(Sites.Menu, "menu", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Menu, "menu", ex); }
         }
 
         protected override void Dispose(bool disposing)
@@ -513,10 +467,10 @@ namespace MotorGuard.Plugin
                     _visible = false;
                     // Break every path from static WinForms tables (ToolStripManager) back to this window.
                     ContextMenuStrip = null;
-                    _miRings.Click -= OnMenuItem; _miTapes.Click -= OnMenuItem; _miPin.Click -= OnMenuItem; _miClose.Click -= OnMenuItem;
-                    _miTransparent.Click -= OnMenuItem;
-                    foreach (var item in _miBgLevels) { item.Click -= OnMenuItem; item.Dispose(); }
+                    foreach (var item in _handled) item.Click -= OnMenuItem;
                     _miBg.DropDownItems.Clear();
+                    _miSize.DropDownItems.Clear();
+                    foreach (var item in _handled) item.Dispose();
                     if (_backdrop != null)
                     {
                         Owner = null;
@@ -525,8 +479,6 @@ namespace MotorGuard.Plugin
                         _backdrop.Dispose();
                         oldB?.Dispose();
                     }
-                    foreach (var item in _miScales) { item.Click -= OnMenuItem; item.Dispose(); }
-                    _miSize.DropDownItems.Clear();
                     var items = new ToolStripItem[_menu.Items.Count];
                     _menu.Items.CopyTo(items, 0);
                     _menu.Items.Clear();
@@ -537,7 +489,7 @@ namespace MotorGuard.Plugin
                 }
                 base.Dispose(disposing);
             }
-            catch (Exception ex) { _guard.Report(Sites.Window, "dispose", ex); }
+            catch (Exception ex) { Guard.Report(Sites.Window, "dispose", ex); }
         }
     }
 }

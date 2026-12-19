@@ -1,0 +1,260 @@
+{
+  "source/build-offline.sh": {
+    "mtime": 1797527182.0,
+    "seen": 1797674193.0960052,
+    "ast_hash": "c5edd559b263daa5c167a9772de747a4",
+    "semantic_hash": "c5edd559b263daa5c167a9772de747a4"
+  },
+  "source/refstubs/MissionPlanner/MissionPlanner.csproj": {
+    "mtime": 1797504282.0,
+    "seen": 1797674193.0960124,
+    "ast_hash": "51d09888f1fe7c4773cd3dba56d07c39",
+    "semantic_hash": "51d09888f1fe7c4773cd3dba56d07c39"
+  },
+  "source/refstubs/MissionPlanner/Plugin.cs": {
+    "mtime": 1797510700.0,
+    "seen": 1797674193.0960147,
+    "ast_hash": "c1bf0233262d399b31fd11a968338619",
+    "semantic_hash": "c1bf0233262d399b31fd11a968338619"
+  },
+  "source/src/MotorGuard.Core/Clock.cs": {
+    "mtime": 1797673780.3772712,
+    "seen": 1797674193.0960164,
+    "ast_hash": "0c3ca647e3aa64d96c678b3e1598c75c",
+    "semantic_hash": "0c3ca647e3aa64d96c678b3e1598c75c"
+  },
+  "source/src/MotorGuard.Core/Config.cs": {
+    "mtime": 1797673772.945906,
+    "seen": 1797674193.0960174,
+    "ast_hash": "64db662017b987dcb9ec32904a69af3d",
+    "semantic_hash": "64db662017b987dcb9ec32904a69af3d"
+  },
+  "source/src/MotorGuard.Core/Diagnostics.cs": {
+    "mtime": 1797504424.0,
+    "seen": 1797674193.0960188,
+    "ast_hash": "674f3b1fb84e621d6f7889a810494473",
+    "semantic_hash": "674f3b1fb84e621d6f7889a810494473"
+  },
+  "source/src/MotorGuard.Core/MotorEngine.cs": {
+    "mtime": 1797510700.0,
+    "seen": 1797674193.0960197,
+    "ast_hash": "4805c115d28c87333d5819e8ccde62f5",
+    "semantic_hash": "4805c115d28c87333d5819e8ccde62f5"
+  },
+  "source/src/MotorGuard.Core/MotorGuard.Core.csproj": {
+    "mtime": 1797504318.0,
+    "seen": 1797674193.0960207,
+    "ast_hash": "12d9a1bf53518d3b8668cfdd5b597a9d",
+    "semantic_hash": "12d9a1bf53518d3b8668cfdd5b597a9d"
+  },
+  "source/src/MotorGuard.Plugin/AssemblyInfo.cs": {
+    "mtime": 1797505290.0,
+    "seen": 1797674193.0960214,
+    "ast_hash": "790de472159d69077f87ee5f9b5da3d7",
+    "semantic_hash": "790de472159d69077f87ee5f9b5da3d7"
+  },
+  "source/src/MotorGuard.Plugin/Backdrop.cs": {
+    "mtime": 1797673814.1880486,
+    "seen": 1797674193.0960226,
+    "ast_hash": "b2788ade90df3093cb75432817310850",
+    "semantic_hash": "b2788ade90df3093cb75432817310850"
+  },
+  "source/src/MotorGuard.Plugin/Edition.cs": {
+    "mtime": 1797505048.0,
+    "seen": 1797674193.0960236,
+    "ast_hash": "715f4d6d2df5d91168d0ad22b699a2bb",
+    "semantic_hash": "715f4d6d2df5d91168d0ad22b699a2bb"
+  },
+  "source/src/MotorGuard.Plugin/MotorGuard.Plugin.csproj": {
+    "mtime": 1797505048.0,
+    "seen": 1797674193.0960245,
+    "ast_hash": "b5f58a86adfe9bd502dbc4a83abc6c18",
+    "semantic_hash": "b5f58a86adfe9bd502dbc4a83abc6c18"
+  },
+  "source/src/MotorGuard.Plugin/MotorGuardPlugin.cs": {
+    "mtime": 1797511004.0,
+    "seen": 1797674193.0960257,
+    "ast_hash": "095c75ff19707d99b0261a87650449e3",
+    "semantic_hash": "095c75ff19707d99b0261a87650449e3"
+  },
+  "source/src/MotorGuard.Plugin/MotorWindow.cs": {
+    "mtime": 1797673844.6684005,
+    "seen": 1797674193.0960264,
+    "ast_hash": "d27519de83b6320b557285ec096cb687",
+    "semantic_hash": "d27519de83b6320b557285ec096cb687"
+  },
+  "source/src/MotorGuard.Plugin/MpReader.cs": {
+    "mtime": 1797673884.5323064,
+    "seen": 1797674193.0960271,
+    "ast_hash": "f5c01a0aa1632bfb0c1bb2adf46cdb0f",
+    "semantic_hash": "f5c01a0aa1632bfb0c1bb2adf46cdb0f"
+  },
+  "source/src/MotorGuard.Plugin/NoActivateWindow.cs": {
+    "mtime": 1797673814.1870494,
+    "seen": 1797674193.096028,
+    "ast_hash": "b44270bd2a2cd7ab78f5edc1d5483e48",
+    "semantic_hash": "b44270bd2a2cd7ab78f5edc1d5483e48"
+  },
+  "source/src/MotorGuard.Plugin/Palette.cs": {
+    "mtime": 1797674030.8192923,
+    "seen": 1797674193.0960293,
+    "ast_hash": "9a89bdc0ab6d9ea094fdfb96bdf1f003",
+    "semantic_hash": "9a89bdc0ab6d9ea094fdfb96bdf1f003"
+  },
+  "source/src/MotorGuard.Plugin/Renderer.cs": {
+    "mtime": 1797673996.9458857,
+    "seen": 1797674193.09603,
+    "ast_hash": "725db926777dcdd0e7d1fcb0fda06493",
+    "semantic_hash": "725db926777dcdd0e7d1fcb0fda06493"
+  },
+  "source/src/MotorGuard.Plugin/RingsPainter.cs": {
+    "mtime": 1797673996.9428904,
+    "seen": 1797674193.096031,
+    "ast_hash": "cb4e267c1051d0dac8a294da6de7012d",
+    "semantic_hash": "cb4e267c1051d0dac8a294da6de7012d"
+  },
+  "source/src/MotorGuard.Plugin/TapesPainter.cs": {
+    "mtime": 1797674006.9039564,
+    "seen": 1797674193.0960317,
+    "ast_hash": "31f65de0b30f8ce73ccb2c5e32fd3d7a",
+    "semantic_hash": "31f65de0b30f8ce73ccb2c5e32fd3d7a"
+  },
+  "source/src/MotorGuard.Plugin/ViewState.cs": {
+    "mtime": 1797505264.0,
+    "seen": 1797674193.0960329,
+    "ast_hash": "4c489fdbf05c51ce8c865d1c4030fa24",
+    "semantic_hash": "4c489fdbf05c51ce8c865d1c4030fa24"
+  },
+  "source/tests/MotorGuard.Plugin.Tests/MotorGuard.Plugin.Tests.csproj": {
+    "mtime": 1797505318.0,
+    "seen": 1797674193.0960338,
+    "ast_hash": "c181030e566eb51813a04a372a9d2648",
+    "semantic_hash": "c181030e566eb51813a04a372a9d2648"
+  },
+  "source/tests/MotorGuard.Plugin.Tests/UiTests.cs": {
+    "mtime": 1797527660.0,
+    "seen": 1797674193.0960352,
+    "ast_hash": "95002ef4414c48392732af616197bcaf",
+    "semantic_hash": "95002ef4414c48392732af616197bcaf"
+  },
+  "source/tests/MotorGuard.Tests/EngineTests.cs": {
+    "mtime": 1797510742.0,
+    "seen": 1797674193.0960364,
+    "ast_hash": "0059981da2f890cce9c05980a5265a6b",
+    "semantic_hash": "0059981da2f890cce9c05980a5265a6b"
+  },
+  "source/tests/MotorGuard.Tests/MotorGuard.Tests.csproj": {
+    "mtime": 1797504434.0,
+    "seen": 1797674193.0960374,
+    "ast_hash": "ecb1a4e0056ba737c63abe100bfd290f",
+    "semantic_hash": "ecb1a4e0056ba737c63abe100bfd290f"
+  },
+  "source/tests/MotorGuard.Tests/SupportTests.cs": {
+    "mtime": 1797673780.3762927,
+    "seen": 1797674193.096038,
+    "ast_hash": "5840097a8bb71768a8bc6fc16aa35e74",
+    "semantic_hash": "5840097a8bb71768a8bc6fc16aa35e74"
+  },
+  "source/tools/Audit/Audit.csproj": {
+    "mtime": 1797505796.0,
+    "seen": 1797674193.096039,
+    "ast_hash": "ef6a9b3ce924c429f9707d20f5e3f960",
+    "semantic_hash": "ef6a9b3ce924c429f9707d20f5e3f960"
+  },
+  "source/tools/Audit/Program.cs": {
+    "mtime": 1797505820.0,
+    "seen": 1797674193.0960402,
+    "ast_hash": "af3ceb1f1e170010ff01f035565a1154",
+    "semantic_hash": "af3ceb1f1e170010ff01f035565a1154"
+  },
+  "source/tools/E2E/Host/E2EHost.csproj": {
+    "mtime": 1797505760.0,
+    "seen": 1797674193.096041,
+    "ast_hash": "28bdf85541e79c23eea914ac10303c7b",
+    "semantic_hash": "28bdf85541e79c23eea914ac10303c7b"
+  },
+  "source/tools/E2E/Host/Program.cs": {
+    "mtime": 1797527560.0,
+    "seen": 1797674193.096042,
+    "ast_hash": "b30961420cc5cce5d487392c2d7f2f2b",
+    "semantic_hash": "b30961420cc5cce5d487392c2d7f2f2b"
+  },
+  "source/tools/E2E/StubDev/MissionPlanner.csproj": {
+    "mtime": 1797505706.0,
+    "seen": 1797674193.096043,
+    "ast_hash": "fd13fad303389a9e32f03ab4442e8c11",
+    "semantic_hash": "fd13fad303389a9e32f03ab4442e8c11"
+  },
+  "source/tools/E2E/StubRelease/MissionPlanner.csproj": {
+    "mtime": 1797505704.0,
+    "seen": 1797674193.0960438,
+    "ast_hash": "400c949fac1a050c90e81844f5760e81",
+    "semantic_hash": "400c949fac1a050c90e81844f5760e81"
+  },
+  "source/tools/E2E/StubShared/Stub.cs": {
+    "mtime": 1797511174.0,
+    "seen": 1797674193.0960448,
+    "ast_hash": "810392ecb4776e210086a61b352860de",
+    "semantic_hash": "810392ecb4776e210086a61b352860de"
+  },
+  "source/tools/NUnitShim/NUnitShim.csproj": {
+    "mtime": 1797504302.0,
+    "seen": 1797674193.0960457,
+    "ast_hash": "9208e9181191e0744fcd1e8f75ad46a7",
+    "semantic_hash": "9208e9181191e0744fcd1e8f75ad46a7"
+  },
+  "source/tools/NUnitShim/Shim.cs": {
+    "mtime": 1797504302.0,
+    "seen": 1797674193.096047,
+    "ast_hash": "f9d27903286b1b1e96ff22456970289b",
+    "semantic_hash": "f9d27903286b1b1e96ff22456970289b"
+  },
+  "source/tools/TestRunner/Program.cs": {
+    "mtime": 1797504302.0,
+    "seen": 1797674193.0960476,
+    "ast_hash": "08c979a71aa8fecab581a1575199d931",
+    "semantic_hash": "08c979a71aa8fecab581a1575199d931"
+  },
+  "source/tools/TestRunner/TestRunner.csproj": {
+    "mtime": 1797504302.0,
+    "seen": 1797674193.0960486,
+    "ast_hash": "b940310a28cfae61a556fd3b5744a9e6",
+    "semantic_hash": "b940310a28cfae61a556fd3b5744a9e6"
+  },
+  "README.md": {
+    "mtime": 1797528028.0,
+    "seen": 1797674193.0960495,
+    "ast_hash": "88899213e11d7e486793e330fb2c212a",
+    "semantic_hash": "88899213e11d7e486793e330fb2c212a"
+  },
+  "source/CLAUDE.md": {
+    "mtime": 1797674152.9536185,
+    "seen": 1797674193.0960505,
+    "ast_hash": "fcafe0c71424da4ed6e92220cd702ccc",
+    "semantic_hash": "fcafe0c71424da4ed6e92220cd702ccc"
+  },
+  "source/DESIGN.md": {
+    "mtime": 1797672406.6202507,
+    "seen": 1797674193.0960512,
+    "ast_hash": "b93e9890760cecc5c00635bb3e14bd8f",
+    "semantic_hash": "b93e9890760cecc5c00635bb3e14bd8f"
+  },
+  "source/README.md": {
+    "mtime": 1797528028.0,
+    "seen": 1797674193.0960522,
+    "ast_hash": "88899213e11d7e486793e330fb2c212a",
+    "semantic_hash": "88899213e11d7e486793e330fb2c212a"
+  },
+  "source/TESTING.md": {
+    "mtime": 1797528028.0,
+    "seen": 1797674193.096053,
+    "ast_hash": "6fda70781a7eb7d09ff2ff35542874c9",
+    "semantic_hash": "6fda70781a7eb7d09ff2ff35542874c9"
+  },
+  "source/tools/Audit/approved-strings.txt": {
+    "mtime": 1797527216.0,
+    "seen": 1797674193.0960543,
+    "ast_hash": "a545eb6ad77641abfe399056cd4c30f0",
+    "semantic_hash": "a545eb6ad77641abfe399056cd4c30f0"
+  }
+}

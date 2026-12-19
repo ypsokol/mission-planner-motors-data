@@ -46,6 +46,13 @@ namespace MotorGuard.Tests
             Assert.IsFalse(Config.Parse(null, out _).Visible, "first start: closed");
             Assert.IsFalse(Config.Parse("visible=maybe", out int bad2).Visible);
             Assert.AreEqual(1, bad2);
+            // every flag key takes 1/0/true/false
+            var f = Config.Parse("pinned=false\r\ntransparent=true", out int bad3);
+            Assert.IsFalse(f.Pinned);
+            Assert.IsTrue(f.Transparent);
+            Assert.AreEqual(0, bad3);
+            Config.Parse("pinned=yes", out int bad4);
+            Assert.AreEqual(1, bad4);
         }
 
         [Test]

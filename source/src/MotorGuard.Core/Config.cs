@@ -54,6 +54,17 @@ namespace MotorGuard.Core
             if (WindowY != NoPosition && (WindowY < -100000 || WindowY > 100000)) WindowY = NoPosition;
         }
 
+        /// <summary>Flag value: an integer (0 = off, anything else on), "true" or "false".</summary>
+        private static bool TryBool(string val, out bool b)
+        {
+            int i;
+            if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out i)) { b = i != 0; return true; }
+            if (val.Equals("true", StringComparison.OrdinalIgnoreCase)) { b = true; return true; }
+            if (val.Equals("false", StringComparison.OrdinalIgnoreCase)) { b = false; return true; }
+            b = false;
+            return false;
+        }
+
         private static double Clamp(double v, double lo, double hi, double fallback)
         {
             if (double.IsNaN(v) || double.IsInfinity(v)) return fallback;
@@ -99,9 +110,10 @@ namespace MotorGuard.Core
                 if (eq <= 0) { badLines++; continue; }
                 var key = line.Substring(0, eq).Trim().ToLowerInvariant();
                 var val = line.Substring(eq + 1).Trim();
-                double d; int i;
+                double d; int i; bool b;
                 bool okD = double.TryParse(val, NumberStyles.Float, ci, out d);
                 bool okI = int.TryParse(val, NumberStyles.Integer, ci, out i);
+                bool okB = TryBool(val, out b);
                 bool ok = true;
                 switch (key)
                 {
@@ -110,16 +122,11 @@ namespace MotorGuard.Core
                         else if (val.Equals("rings", StringComparison.OrdinalIgnoreCase)) c.Design = DesignKind.Rings;
                         else ok = false;
                         break;
-                    case "pinned": if (okI) c.Pinned = i != 0; else ok = false; break;
-                    case "visible":
-                        if (okI) c.Visible = i != 0;
-                        else if (val.Equals("true", StringComparison.OrdinalIgnoreCase)) c.Visible = true;
-                        else if (val.Equals("false", StringComparison.OrdinalIgnoreCase)) c.Visible = false;
-                        else ok = false;
-                        break;
+                    case "pinned": if (okB) c.Pinned = b; else ok = false; break;
+                    case "visible": if (okB) c.Visible = b; else ok = false; break;
                     case "scale": if (okI) c.ScalePercent = i; else ok = false; break;
                     case "bg_opacity": if (okI) c.BgOpacity = i; else ok = false; break;
-                    case "transparent": if (okI) c.Transparent = i != 0; else ok = false; break;
+                    case "transparent": if (okB) c.Transparent = b; else ok = false; break;
                     case "x": if (okI) c.WindowX = i; else ok = false; break;
                     case "y": if (okI) c.WindowY = i; else ok = false; break;
                     case "overload_a": if (okD) c.OverloadA = d; else ok = false; break;

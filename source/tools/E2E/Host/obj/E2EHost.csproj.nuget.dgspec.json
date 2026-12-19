@@ -20,6 +20,9 @@
         "originalTargetFrameworks": [
           "net472"
         ],
+        "sources": {
+          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+        },
         "frameworks": {
           "net472": {
             "framework": "net472",
@@ -81,6 +84,9 @@
         "originalTargetFrameworks": [
           "net472"
         ],
+        "sources": {
+          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+        },
         "frameworks": {
           "net472": {
             "framework": "net472",

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyCopyrightAttribute("MotorGuard")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.4.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.4.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.4.0+611adbd6025e8c8ad5a7f62f6cce64341bc81e3c")]
 [assembly: System.Reflection.AssemblyProductAttribute("MotorGuard")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MotorGuard.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.4.0.0")]

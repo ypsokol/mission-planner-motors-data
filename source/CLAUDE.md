@@ -21,8 +21,9 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
 - `src/MotorGuard.Core` — engine (limits, link, peaks), config/settings store, log, fault guard, cached number strings. No WinForms, no MP.
 - `src/MotorGuard.Plugin` — compiles Core sources in, so the release is a single `MotorGuard.dll`.
   - `MpReader.cs`: `MpNames` allowlist + compiled read-only getters (Expression property/field access, no boxing). Re-resolves when runtime types change; ResolveMain retries every 5 s.
-  - `Renderer.cs`: both designs in logical 224 × 214 units, scaled by transform; all GDI objects created once.
-  - `MotorWindow.cs`: borderless tool window, WS_EX_NOACTIVATE + MA_NOACTIVATE, manual drag, region for rounded corners, menu.
+  - `Renderer.cs`: logical 224 × 214 units, scaled by transform; draws background, header, message strip and calls one painter. `Palette.cs` owns every colour, pen, brush and font (created once). `RingsPainter.cs` / `TapesPainter.cs`: one design each; a new design = a new painter.
+  - `NoActivateWindow.cs`: base of `MotorWindow` and `Backdrop` (WS_EX_NOACTIVATE + MA_NOACTIVATE, guarded mouse entry points). Fix window-chrome bugs here, once.
+  - `MotorWindow.cs`: manual drag, region for rounded corners, menu. Every clickable menu item is created by `Item()` so Dispose unsubscribes it (Mono leak, see Lessons).
   - `MotorGuardPlugin.cs`: lifecycle; FDMenuMap read through the allowlisted getter.
 - `refstubs/` compile-time MP stub; `tools/E2E` two runtime MP shapes + host; `tools/Audit` metadata audit; `tools/NUnitShim`, `tools/TestRunner`.
 

@@ -13,6 +13,16 @@
         "build": {
           "build/Microsoft.NETFramework.ReferenceAssemblies.net472.targets": {}
         }
+      },
+      "MissionPlanner/1.4.0": {
+        "type": "project",
+        "framework": ".NETFramework,Version=v4.7.2",
+        "compile": {
+          "bin/placeholder/MissionPlanner.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/MissionPlanner.dll": {}
+        }
       }
     }
   },
@@ -407,11 +417,17 @@
         "microsoft.netframework.referenceassemblies.net472.1.0.3.nupkg.sha512",
         "microsoft.netframework.referenceassemblies.net472.nuspec"
       ]
+    },
+    "MissionPlanner/1.4.0": {
+      "type": "project",
+      "path": "../../refstubs/MissionPlanner/MissionPlanner.csproj",
+      "msbuildProject": "../../refstubs/MissionPlanner/MissionPlanner.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net472": [
-      "Microsoft.NETFramework.ReferenceAssemblies >= 1.0.3"
+      "Microsoft.NETFramework.ReferenceAssemblies >= 1.0.3",
+      "MissionPlanner >= 1.4.0"
     ]
   },
   "packageFolders": {
@@ -433,11 +449,18 @@
       "originalTargetFrameworks": [
         "net472"
       ],
+      "sources": {
+        "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+      },
       "frameworks": {
         "net472": {
           "framework": "net472",
           "targetAlias": "net472",
-          "projectReferences": {}
+          "projectReferences": {
+            "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\refstubs\\MissionPlanner\\MissionPlanner.csproj": {
+              "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\refstubs\\MissionPlanner\\MissionPlanner.csproj"
+            }
+          }
         }
       },
       "warningProperties": {

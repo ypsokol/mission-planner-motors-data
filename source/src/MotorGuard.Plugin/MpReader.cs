@@ -27,13 +27,19 @@ namespace MotorGuard.Plugin
         public static readonly string[] Temp = { "esc1_temp", "esc2_temp", "esc3_temp", "esc4_temp" };
         public static readonly string[] Volt = { "esc1_volt", "esc2_volt", "esc3_volt", "esc4_volt" };
 
-        public static readonly string[] All =
+        /// <summary>Every member the plugin may read: the fixed names plus the per-motor ESC names above.</summary>
+        public static readonly string[] All = Join(
+            new[] { ComPort, Mav, Cs, LastValidPacket, BaseStream, IsOpen, Armed, HostMapMenu }, Current, Temp, Volt);
+
+        private static string[] Join(params string[][] parts)
         {
-            ComPort, Mav, Cs, LastValidPacket, BaseStream, IsOpen, Armed, HostMapMenu,
-            "esc1_curr", "esc2_curr", "esc3_curr", "esc4_curr",
-            "esc1_temp", "esc2_temp", "esc3_temp", "esc4_temp",
-            "esc1_volt", "esc2_volt", "esc3_volt", "esc4_volt",
-        };
+            int n = 0;
+            foreach (var p in parts) n += p.Length;
+            var all = new string[n];
+            n = 0;
+            foreach (var p in parts) { p.CopyTo(all, n); n += p.Length; }
+            return all;
+        }
 
         public static bool Allowed(string member)
         {
@@ -78,51 +84,52 @@ namespace MotorGuard.Plugin
             return p != null ? (Expression)Expression.Property(instance, p) : Expression.Field(instance, (FieldInfo)m);
         }
 
+        /// <summary>
+        /// Compiles "instance => (result)instance.member" (the static member when isStatic) for a member that passes
+        /// the allowlist and whose type is accepted. Null when the member is missing or has the wrong type.
+        /// </summary>
+        private static TDelegate Compile<TDelegate>(Type type, string name, bool isStatic, Func<Type, bool> accepts, Type result)
+            where TDelegate : class
+        {
+            var m = Find(type, name, isStatic);
+            if (m == null || !accepts(TypeOf(m))) return null;
+            ParameterExpression o = isStatic ? null : Expression.Parameter(typeof(object), "o");
+            Expression body = Access(isStatic ? null : Expression.Convert(o, type), m);
+            if (body.Type != result) body = Expression.Convert(body, result);
+            return isStatic ? Expression.Lambda<TDelegate>(body).Compile() : Expression.Lambda<TDelegate>(body, o).Compile();
+        }
+
+        private static bool IsReference(Type t) { return !t.IsValueType; }
+
+        private static bool IsNumber(Type t)
+        {
+            return t == typeof(float) || t == typeof(double) || t == typeof(int) || t == typeof(short)
+                || t == typeof(ushort) || t == typeof(uint) || t == typeof(byte) || t == typeof(long);
+        }
+
         public static Func<object> StaticObject(Type type, string name)
         {
-            var m = Find(type, name, true);
-            if (m == null || TypeOf(m).IsValueType) return null;
-            var body = Expression.Convert(Access(null, m), typeof(object));
-            return Expression.Lambda<Func<object>>(body).Compile();
+            return Compile<Func<object>>(type, name, true, IsReference, typeof(object));
         }
 
         public static Func<object, object> Object(Type type, string name)
         {
-            var m = Find(type, name, false);
-            if (m == null || TypeOf(m).IsValueType) return null;
-            var o = Expression.Parameter(typeof(object), "o");
-            var body = Expression.Convert(Access(Expression.Convert(o, type), m), typeof(object));
-            return Expression.Lambda<Func<object, object>>(body, o).Compile();
+            return Compile<Func<object, object>>(type, name, false, IsReference, typeof(object));
         }
 
         public static Func<object, float> Number(Type type, string name)
         {
-            var m = Find(type, name, false);
-            if (m == null) return null;
-            var mt = TypeOf(m);
-            if (mt != typeof(float) && mt != typeof(double) && mt != typeof(int) && mt != typeof(short)
-                && mt != typeof(ushort) && mt != typeof(uint) && mt != typeof(byte) && mt != typeof(long)) return null;
-            var o = Expression.Parameter(typeof(object), "o");
-            var body = Expression.Convert(Access(Expression.Convert(o, type), m), typeof(float));
-            return Expression.Lambda<Func<object, float>>(body, o).Compile();
+            return Compile<Func<object, float>>(type, name, false, IsNumber, typeof(float));
         }
 
         public static Func<object, bool> Bool(Type type, string name)
         {
-            var m = Find(type, name, false);
-            if (m == null || TypeOf(m) != typeof(bool)) return null;
-            var o = Expression.Parameter(typeof(object), "o");
-            var body = Access(Expression.Convert(o, type), m);
-            return Expression.Lambda<Func<object, bool>>(body, o).Compile();
+            return Compile<Func<object, bool>>(type, name, false, t => t == typeof(bool), typeof(bool));
         }
 
         public static Func<object, DateTime> Time(Type type, string name)
         {
-            var m = Find(type, name, false);
-            if (m == null || TypeOf(m) != typeof(DateTime)) return null;
-            var o = Expression.Parameter(typeof(object), "o");
-            var body = Access(Expression.Convert(o, type), m);
-            return Expression.Lambda<Func<object, DateTime>>(body, o).Compile();
+            return Compile<Func<object, DateTime>>(type, name, false, t => t == typeof(DateTime), typeof(DateTime));
         }
     }
 

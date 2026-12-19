@@ -1,0 +1,9 @@
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\bin\Release\MotorGuard.Core.dll
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\bin\Release\MotorGuard.Core.pdb
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.csproj.AssemblyReference.cache
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.AssemblyInfoInputs.cache
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.AssemblyInfo.cs
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.csproj.CoreCompileInputs.cache
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.dll
+C:\Users\Yurii\Documents\projects\MotorGuard\source\src\MotorGuard.Core\obj\Release\MotorGuard.Core.pdb
