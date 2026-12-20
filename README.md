@@ -1,4 +1,4 @@
-# MotorGuard 1.4.0 — Mission Planner plugin
+# MotorGuard 1.6.0 — Mission Planner plugin
 
 Shows load (A) and temperature (°C) of all four motors of a quad, with one red notification when something is wrong.
 
@@ -21,7 +21,7 @@ Shows load (A) and temperature (°C) of all four motors of a quad, with one red 
 - **Rounded corners** (on/off): off gives a square window. Works with every look and size.
 - **Background** (100 % solid · 80 · 60 · 40 · 20 %): fades only the dark plate behind the gauges. Rings, numbers, buttons and the notification stay 100 % solid.
 - **Transparent design** (on/off): no background at all. Picking a Background level turns it off again.
-- When the background is not solid, •••, pin and ✕ sit on round dark plates, and grey status text and Tapes readouts get solid plates too.
+- When the background is not solid, •••, pin and ✕ sit on round dark plates (no outline), and grey status text and Tapes readouts get solid plates too.
 - With a faded background you can drag and right-click anywhere on the window. In the transparent design, clicks between the gauges go to the map: drag and right-click on a gauge or a button plate.
 - **Move:** drag anywhere except the buttons.
 
@@ -40,7 +40,7 @@ Priority when several are true: Потеря тяги → Перегрев → �
 Every motor that is over a limit gets a red background, independently.
 There is no delay and no smoothing: an alarm appears on the first sample above the limit and clears on the first sample at or below it.
 
-Grey status texts: **No link** (port closed or no packet for 5 s; last values stay, greyed) and **No ESC data** (no ESC current, temperature or voltage at all — the ESCs send no telemetry; check ESC telemetry setup).
+Link dot (left of the header): green = data arrives, yellow = packets stopped or **No ESC data** (no ESC current, temperature or voltage at all — the ESCs send no telemetry; check ESC telemetry setup), red = **No link** (port closed or no packet for 5 s) or a plugin error. Last values stay, greyed. Only the three red alarms get a text strip.
 
 Colours on the gauges: green below 75 % of the limit, amber from 75 %, red above the limit. The white tick is the 100 A limit; the small marker is the highest load since arming.
 
@@ -69,6 +69,13 @@ Invalid values fall back to safe defaults. Log: `%LOCALAPPDATA%\MotorGuard\motor
 - Never writes parameters, never sends anything to the vehicle, never changes Mission Planner settings, no event subscriptions on Mission Planner objects, no hooks, no P/Invoke.
 - Faded and transparent looks use two of the plugin's own windows (a background window with WinForms `Opacity` under a see-through interface window with `TransparencyKey`); Windows does the blending.
 - Reads telemetry only while its window is open (10 times per second, driven by Mission Planner's own plugin loop).
+
+## Changes in 1.6.0
+
+- New header: a link dot on the left (green / yellow / red) and three bare icons on the right (•••, pin, ✕) straight on the window background. No divider line. A rounded tile appears only under the mouse; ✕ turns red. The pin is upright and turns green when on.
+- The grey "No link" / "No ESC data" strips are gone: the link dot shows them.
+- Transparent and faded looks: buttons keep their round plates, without the outline.
+- Project: sources moved to the repository root; build output is no longer in git.
 
 ## Changes in 1.5.1
 

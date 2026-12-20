@@ -756,7 +756,7 @@ namespace MotorGuard.Plugin.Tests
             Assert.IsTrue(p.Exit());
             Assert.IsTrue(p.Exit(), "double exit is safe");
             Assert.AreEqual("MotorGuard", p.Name);
-            Assert.AreEqual("1.5.0", p.Version);
+            Assert.AreEqual("1.6.0", p.Version);
         }
     }
 }

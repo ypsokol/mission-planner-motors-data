@@ -15,6 +15,10 @@ Requirements: .NET SDK 8, Mono 6.8+ with libgdiplus, Xvfb. No network, no NuGet 
 | 4b | Chaos soak, 60 s | Random look changes (solid / 40 % / transparent), random link flaps, stale/never packets, closed port, missing state, throwing getters, garbage values, arming, window open/close at 10 Hz; must recover to normal and still detect overload; memory stable; Loop never blocks the shared plugin thread. |
 | 5 | Performance | Window closed vs open, alternating, 2 × 20 s, telemetry crossing every limit every tick (full repaint each tick). |
 
+## Release 1.6.0 (header: link dot, bare icons)
+
+- Checked on Windows (.NET Framework 4.7.2): Core 32/0, UI 33 pass, 1 known fail: `Rings_AllStates` (GDI+ text probe, unrelated). Not run on this PC: the Linux/mono pipeline, the audit, the soak and the benchmark: run `./build-offline.sh` before shipping.
+
 ## Release 1.5.0 (themes, rounded corners, shared window code)
 
 - New tests (`ThemeTests`, plus extra checks in `SupportTests`): every theme sets every colour; names unique, `Find` ignores case and falls back to Classic; values, statuses, grey text, red strip and alarm text readable on their surfaces (≥ 4.5:1, grey text ≥ 4.0:1: **Improved is 4.32:1**, the doc's own colours); menu lists all themes, switches with the same renderer (background pixel changes at once), ticks follow, saved and used at start; unknown saved theme = Classic; old paint objects disposed on a switch; 50 switches retain no memory; Rounded corners toggles the region of both windows, persists, survives a size change. **Long:** key-colour proof for every theme (worst key pixel: 0/255 away from the background in six themes, 15/255 in High contrast, whose ring disc #111111 is almost the key colour). Preview PNGs for every theme × design × normal/alarm/no link are written to `previews/`.

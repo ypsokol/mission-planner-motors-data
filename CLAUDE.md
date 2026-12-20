@@ -12,6 +12,7 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
 - Rings text = design "2b" (1.3.0): load 28 px (23 px when >= 100), temperature 15 px in the bottom gap, no M labels on rings.
 - 1.4.0 looks: menu Background 100/80/60/40/20 % (background only) and Transparent design. Two own windows: `Backdrop` (Opacity, owns the interface, forwards mouse, shares the menu) under `MotorWindow` (TransparencyKey = `Renderer.Key` #0B0C0E when `Config.SeeThrough`). Plates for buttons, grey status, Tapes labels/readouts when see-through. Key-colour proof test guards that nothing is drawn in the key colour.
 - 1.5.0 themes: colours live in `Themes/` (`Palette` base class + one class per theme + `Palettes.All`, shape from DESIGN.md section 4). Theme menu (right click / •••) saves `theme=`; Classic = the 1.4.0 look and the default, then Improved, Graphite, Night ops, High contrast, Ocean, Warm sand (values copied from DESIGN.md). "Rounded corners" menu item saves `rounded=` (off = no window region). Drawing code does not know colours, it reads `Paints` (built from the theme).
+- 1.6.0 header: link dot (green live / yellow stale or no ESC data / red no link or plugin error) on the left, bare icons ••• pin ✕ on the right, no divider; tile only on hover (✕ red `#C42B1C`); see-through plates have no rim. Grey "No link"/"No ESC data" strips are replaced by the dot; only red alarms get a strip.
 - Designs: Rings (default) and Tapes, switched from the window menu (right click or •••). Header: ••• menu, pin, close. Close = hide.
 - First release may flicker: whole-window repaint on change (DoubleBuffered).
 - One edition only (no side-by-side build). No image docs / guide PNG.
@@ -50,4 +51,4 @@ Background window; ChromeLine header line, frame arms, hairlines; Slate ring dis
 
 ## Release checklist
 
-Bump `Directory.Build.props` version; `./build-offline.sh`; build `src/MotorGuard.Plugin/bin/Release/MotorGuard.dll` (not in git); update README / TESTING / this file; zip `MotorGuard-x.y.z/` with the built `MotorGuard.dll` at its top, the sources (no bin/obj/out), README; unzip fresh and run `./build-offline.sh --quick`.
+Bump `Directory.Build.props` version; `./build-offline.sh`; build `src/MotorGuard.Plugin/bin/Release/MotorGuard.dll` (not in git); update README / TESTING / this file; run `./build-offline.sh --quick` on a fresh checkout.
