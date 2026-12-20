@@ -207,6 +207,23 @@ namespace MotorGuard.Plugin.Tests
         }
 
         [Test]
+        public void Header_LinkDot()
+        {
+            Func<bool, float[], Color> dot = (link, curr) =>
+            {
+                using (var w = Ui.Window(new Config()))
+                {
+                    w.InjectState(Ui.Engine(curr, new float[4], link), false);
+                    using (var b = Ui.Render(w)) return Ui.At(b, new PointF(14, Renderer.Hdr / 2), 1f);
+                }
+            };
+            var live = dot(true, Normal); var none = dot(false, Normal); var noEsc = dot(true, new float[4]);
+            Assert.IsTrue(live.G > live.R + 30, "live is green, got " + live);
+            Assert.IsTrue(none.R > none.G + 60, "no link is red, got " + none);
+            Assert.IsTrue(noEsc.R > noEsc.B + 60 && noEsc.G > noEsc.B + 60, "no ESC data is yellow, got " + noEsc);
+        }
+
+        [Test]
         public void Paint_AllocationsPerFrame()
         {
             using (var w = Ui.Window(new Config()))
@@ -494,9 +511,16 @@ namespace MotorGuard.Plugin.Tests
                         Assert.IsTrue(p.ToArgb() != Renderer.Key.ToArgb() && p.R >= 0x1C && p.R <= 0x50, b + " has a plate, got " + p);
                         Assert.AreEqual(Renderer.Background.ToArgb(), solid.GetPixel((int)((Renderer.ButtonX(b) - 7) * 2), (int)(Renderer.Hdr / 2 * 2)).ToArgb(), b + " solid mode unchanged");
                     }
-                    var status = see.GetPixel(2 * 10, (int)((Renderer.H - Renderer.Hdr / 2) * 2));
-                    Assert.IsTrue(status.ToArgb() != Renderer.Key.ToArgb(), "grey status text sits on a plate, got " + status);
-                    Assert.IsTrue(Ui.HasText(see, 45, Renderer.H - Renderer.Hdr / 2, 2f, 600), "status text is bright on its plate");
+                    // the grey "No link" strip is gone (the header dot shows it); the plugin-error strip is the grey status left
+                    var fault = State(new float[] { 42, 45, 44, 47 }, new float[] { 47, 51, 55, 52 }, true, true);
+                    using (var seeFault = Render(r, DesignKind.Rings, fault, 2f, keyBrush))
+                    {
+                        var status = seeFault.GetPixel(2 * 10, (int)((Renderer.H - Renderer.Hdr / 2) * 2));
+                        Assert.IsTrue(status.ToArgb() != Renderer.Key.ToArgb(), "grey status text sits on a plate, got " + status);
+                        Assert.IsTrue(Ui.HasText(seeFault, 45, Renderer.H - Renderer.Hdr / 2, 2f, 600), "status text is bright on its plate");
+                    }
+                    var none = see.GetPixel(2 * 10, (int)((Renderer.H - Renderer.Hdr / 2) * 2));
+                    Assert.AreEqual(Renderer.Key.ToArgb(), none.ToArgb(), "no strip for No link, got " + none);
                 }
             }
         }

@@ -29,7 +29,7 @@ namespace MotorGuard.Plugin
         private RingsPainter _rings;
         private TapesPainter _tapes;
         private readonly GraphicsPath _msgPill;
-        private readonly float[] _statusWidth = new float[8];   // cached text widths for the status plate
+        private readonly GraphicsPath _tile = RoundRect(0, 0, 15, 13, 4);   // hover tile, drawn at a translate
         private float _faultWidth = -1;
         private bool _disposed;
 
@@ -38,7 +38,6 @@ namespace MotorGuard.Plugin
         public Renderer(Palette theme)
         {
             Build(theme);
-            for (int i = 0; i < _statusWidth.Length; i++) _statusWidth[i] = -1;
             _msgPill = RoundRect(6, H - Hdr + 2, W - 12, Hdr - 6, 6);
         }
 
@@ -82,12 +81,12 @@ namespace MotorGuard.Plugin
         }
 
         // ---------------- hit testing ----------------
-        public static float ButtonX(HeaderButton b) { return b == HeaderButton.Close ? W - 14 : b == HeaderButton.Pin ? W - 34 : W - 54; }
+        public static float ButtonX(HeaderButton b) { return b == HeaderButton.Close ? W - 15 : b == HeaderButton.Pin ? W - 33 : W - 51; }
 
         /// <summary>Which header button is under a logical point; None for anything else.</summary>
         public static HeaderButton HitTest(float x, float y)
         {
-            if (y < 2 || y > Hdr - 2) return HeaderButton.None;
+            if (y < 3 || y > Hdr - 3) return HeaderButton.None;
             for (int b = 0; b < 3; b++)
             {
                 float cx = ButtonX((HeaderButton)b);
@@ -126,7 +125,6 @@ namespace MotorGuard.Plugin
                 else
                 {
                     g.FillRectangle(_p.Bg, 0, 0, W, H);
-                    g.DrawLine(_p.Hair, 10, Hdr, W - 10, Hdr);
                 }
                 PaintHeader(g, v, seeThrough);
                 if (design == DesignKind.Tapes) _tapes.Paint(g, v, cfg, seeThrough); else _rings.Paint(g, v, cfg);
@@ -143,38 +141,40 @@ namespace MotorGuard.Plugin
             var active = v.Pressed != HeaderButton.None ? v.Pressed : v.Hover;
             if (seeThrough)
             {
-                // defined buttons over the map: each on its own solid round plate with a light rim
+                // defined buttons over the map: each on its own solid round plate, no rim
                 for (int b = 0; b < 3; b++)
                 {
                     float cx = ButtonX((HeaderButton)b);
                     g.FillEllipse(active == (HeaderButton)b ? _p.PlateHot : _p.Plate, cx - 9, Hdr / 2 - 9, 18, 18);
-                    g.DrawEllipse(_p.PlateRim, cx - 9, Hdr / 2 - 9, 18, 18);
                 }
             }
             else if (active != HeaderButton.None)
             {
-                float cx = ButtonX(active);
-                g.FillRectangle(_p.Hover, cx - 9, 3, 18, 16);
+                var st0 = g.Save();
+                g.TranslateTransform(ButtonX(active) - 7.5f, 4.5f);
+                g.FillPath(active == HeaderButton.Close ? _p.CloseHot : _p.Hover, _tile);
+                g.Restore(st0);
             }
             float y = Hdr / 2;
+            // link dot: green live, yellow stale (packets stopped, or no ESC data), red no link / plugin error
+            int tone = v.Fault || v.Link == LinkState.NoLink ? (int)Tone.Red
+                : v.Link == LinkState.Lost || v.Message == MessageKind.NoEscData ? (int)Tone.Amber : (int)Tone.Ok;
+            g.FillEllipse(tone == (int)Tone.Red ? _p.HaloRed : tone == (int)Tone.Amber ? _p.HaloAmber : _p.HaloOk, 14 - 5.5f, y - 5.5f, 11, 11);
+            g.FillEllipse(_p.ToneBrush[tone], 14 - 3f, y - 3f, 6, 6);
             // close
             float x = ButtonX(HeaderButton.Close);
-            g.DrawLine(_p.Icon, x - 3.2f, y - 3.2f, x + 3.2f, y + 3.2f);
-            g.DrawLine(_p.Icon, x - 3.2f, y + 3.2f, x + 3.2f, y - 3.2f);
-            // pin: a push-pin tilted 45 degrees, filled green when pinned on top
+            g.DrawLine(_p.IconClose, x - 3.5f, y - 3.5f, x + 3.5f, y + 3.5f);
+            g.DrawLine(_p.IconClose, x - 3.5f, y + 3.5f, x + 3.5f, y - 3.5f);
+            // pin: upright; head fills and the whole pin turns green when pinned on top
             x = ButtonX(HeaderButton.Pin);
-            var st = g.Save();
-            g.TranslateTransform(x, y);
-            g.RotateTransform(45);
             var pen = v.Pinned ? _p.IconPin : _p.Icon;
-            if (v.Pinned) g.FillRectangle(_p.OkBrush, -2.4f, -5f, 4.8f, 5.2f);
-            else g.DrawRectangle(pen, -2.4f, -5f, 4.8f, 5.2f);
-            g.DrawLine(pen, -4f, 0.4f, 4f, 0.4f);
-            g.DrawLine(pen, 0f, 0.4f, 0f, 5f);
-            g.Restore(st);
+            if (v.Pinned) g.FillEllipse(_p.OkBrush, x - 2.4f, y - 5.5f, 4.8f, 4.8f);
+            g.DrawEllipse(pen, x - 2.4f, y - 5.5f, 4.8f, 4.8f);
+            g.DrawLine(pen, x - 3.5f, y + 0.5f, x + 3.5f, y + 0.5f);
+            g.DrawLine(pen, x, y - 0.7f, x, y + 5.5f);
             // menu
             x = ButtonX(HeaderButton.Menu);
-            for (int i = -1; i <= 1; i++) g.FillEllipse(_p.T2, x + i * 4 - 1.15f, y - 1.15f, 2.3f, 2.3f);
+            for (int i = -1; i <= 1; i++) g.FillEllipse(_p.IconBrush, x + i * 4 - 1.3f, y - 1.3f, 2.6f, 2.6f);
         }
 
         private void PaintMessage(Graphics g, ViewState v, bool seeThrough)
@@ -191,28 +191,12 @@ namespace MotorGuard.Plugin
                 g.DrawString(FaultText, _p.MsgGrey, seeThrough ? _p.T1 : _p.T2, new RectangleF(26, y0, W - 40, Hdr - 2), _p.Left);
                 return;
             }
-            if (v.Message == MessageKind.None) return;
+            // grey statuses (No link, No ESC data) are shown by the header dot only; only the red alarms get a strip
+            if (v.Message == MessageKind.None || !MotorEngine.IsRed(v.Message)) return;
             string text = MotorEngine.MessageText(v.Message);
-            if (MotorEngine.IsRed(v.Message))
-            {
-                g.FillPath(_p.MsgRed, _msgPill);
-                g.FillEllipse(_p.White, 14, y0 + Hdr / 2 - 4, 6, 6);
-                g.DrawString(text, _p.Msg, _p.White, new RectangleF(26, y0 + 1, W - 40, Hdr - 4), _p.Left);
-            }
-            else
-            {
-                if (seeThrough)
-                {
-                    int k = (int)v.Message;
-                    if ((uint)k < _statusWidth.Length)
-                    {
-                        if (_statusWidth[k] < 0) _statusWidth[k] = g.MeasureString(text, _p.MsgGrey).Width;  // once per text
-                        StatusPlate(g, y0, _statusWidth[k]);
-                    }
-                }
-                g.FillEllipse(_p.T3, 14, y0 + Hdr / 2 - 4, 6, 6);
-                g.DrawString(text, _p.MsgGrey, seeThrough ? _p.T1 : _p.T2, new RectangleF(26, y0, W - 40, Hdr - 2), _p.Left);
-            }
+            g.FillPath(_p.MsgRed, _msgPill);
+            g.FillEllipse(_p.White, 14, y0 + Hdr / 2 - 4, 6, 6);
+            g.DrawString(text, _p.Msg, _p.White, new RectangleF(26, y0 + 1, W - 40, Hdr - 4), _p.Left);
         }
 
         private void StatusPlate(Graphics g, float y0, float textWidth)
@@ -239,6 +223,7 @@ namespace MotorGuard.Plugin
             _rings.Dispose();
             _tapes.Dispose();
             _msgPill.Dispose();
+            _tile.Dispose();
             _p.Dispose();
         }
     }

@@ -17,6 +17,7 @@ namespace MotorGuard.Plugin
         public int AlarmMask;
         public Dim Dim;
         public MessageKind Message;
+        public LinkState Link = LinkState.NoLink;
         public bool Fault;
         public bool Pinned;
         public HeaderButton Hover = HeaderButton.None;
@@ -34,7 +35,7 @@ namespace MotorGuard.Plugin
             Array.Copy(o.Curr, Curr, Curr.Length);
             Array.Copy(o.Temp, Temp, Temp.Length);
             Array.Copy(o.Peak, Peak, Peak.Length);
-            AlarmMask = o.AlarmMask; Dim = o.Dim; Message = o.Message; Fault = o.Fault;
+            AlarmMask = o.AlarmMask; Dim = o.Dim; Message = o.Message; Link = o.Link; Fault = o.Fault;
             Pinned = o.Pinned; Hover = o.Hover; Pressed = o.Pressed;
         }
 
@@ -50,6 +51,7 @@ namespace MotorGuard.Plugin
             Fault = fault;
             AlarmMask = fault ? 0 : e.AlarmMask;
             Message = e.Message;
+            Link = e.Link;
             Dim = fault || e.Link != LinkState.Live ? Dim.Grey : Dim.Normal;
         }
 
@@ -59,7 +61,7 @@ namespace MotorGuard.Plugin
         {
             for (int i = 0; i < MotorEngine.MotorCount; i++)
                 if (Curr[i] != o.Curr[i] || Temp[i] != o.Temp[i] || Peak[i] != o.Peak[i]) return true;
-            return AlarmMask != o.AlarmMask || Dim != o.Dim || Message != o.Message || Fault != o.Fault;
+            return AlarmMask != o.AlarmMask || Dim != o.Dim || Message != o.Message || Link != o.Link || Fault != o.Fault;
         }
     }
 }

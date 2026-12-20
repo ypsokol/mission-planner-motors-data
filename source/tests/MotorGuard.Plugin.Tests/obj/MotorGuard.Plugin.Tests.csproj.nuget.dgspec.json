@@ -20,6 +20,9 @@
         "originalTargetFrameworks": [
           "net472"
         ],
+        "sources": {
+          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+        },
         "frameworks": {
           "net472": {
             "framework": "net472",
@@ -72,11 +75,18 @@
         "originalTargetFrameworks": [
           "net472"
         ],
+        "sources": {
+          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+        },
         "frameworks": {
           "net472": {
             "framework": "net472",
             "targetAlias": "net472",
-            "projectReferences": {}
+            "projectReferences": {
+              "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\refstubs\\MissionPlanner\\MissionPlanner.csproj": {
+                "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\refstubs\\MissionPlanner\\MissionPlanner.csproj"
+              }
+            }
           }
         },
         "warningProperties": {
@@ -124,6 +134,9 @@
         "originalTargetFrameworks": [
           "net472"
         ],
+        "sources": {
+          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+        },
         "frameworks": {
           "net472": {
             "framework": "net472",
@@ -134,6 +147,9 @@
               },
               "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\src\\MotorGuard.Plugin\\MotorGuard.Plugin.csproj": {
                 "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\src\\MotorGuard.Plugin\\MotorGuard.Plugin.csproj"
+              },
+              "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj": {
+                "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj"
               }
             }
           }
@@ -161,10 +177,61 @@
               "target": "Package",
               "version": "[1.0.3, )",
               "autoReferenced": true
-            },
-            "NUnit": {
+            }
+          },
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.405\\RuntimeIdentifierGraph.json"
+        }
+      }
+    },
+    "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj": {
+      "version": "1.5.1",
+      "restore": {
+        "projectUniqueName": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj",
+        "projectName": "nunit.framework",
+        "projectPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\NUnitShim.csproj",
+        "packagesPath": "C:\\Users\\Yurii\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\tools\\NUnitShim\\obj\\",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "C:\\Users\\Yurii\\Documents\\projects\\MotorGuard\\source\\NuGet.Config",
+          "C:\\Users\\Yurii\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net472"
+        ],
+        "sources": {
+          "C:\\Users\\Yurii\\AppData\\Local\\Temp\\emptyfeed": {}
+        },
+        "frameworks": {
+          "net472": {
+            "framework": "net472",
+            "targetAlias": "net472",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "allWarningsAsErrors": true,
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        },
+        "SdkAnalysisLevel": "10.0.400"
+      },
+      "frameworks": {
+        "net472": {
+          "framework": "net472",
+          "targetAlias": "net472",
+          "dependencies": {
+            "Microsoft.NETFramework.ReferenceAssemblies": {
+              "suppressParent": "All",
               "target": "Package",
-              "version": "[3.14.0, )"
+              "version": "[1.0.3, )",
+              "autoReferenced": true
             }
           },
           "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.405\\RuntimeIdentifierGraph.json"

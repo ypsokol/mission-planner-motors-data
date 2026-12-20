@@ -16,9 +16,9 @@ namespace MotorGuard.Plugin
     {
         public readonly Pen[] Outer = new Pen[7], Inner = new Pen[7];
         public readonly SolidBrush[] ToneBrush = new SolidBrush[7];
-        public readonly SolidBrush Bg, Surf, Surf2, Hover, T1, T2, T3, MsgRed, White, PinkText, PinkLabel, OnRedTrack, BoxOnRed, OkBrush, AmberZone, RedZone, OkZone;
+        public readonly SolidBrush IconBrush, CloseHot, HaloOk, HaloAmber, HaloRed, Bg, Surf, Surf2, Hover, T1, T2, T3, MsgRed, White, PinkText, PinkLabel, OnRedTrack, BoxOnRed, OkBrush, AmberZone, RedZone, OkZone;
         public readonly Pen Hair, HairArm, TrackOuter, TrackInner, TrackOuterRed, TrackInnerRed, BandAmber, BandRed,
-            Limit, Peak, PeakOnRed, Rim, BoxHair, BoxAmber, Icon, IconPin;
+            Limit, Peak, PeakOnRed, Rim, BoxHair, BoxAmber, Icon, IconPin, IconClose;
         public readonly Font Value, Value3, Temp, Label, Msg, MsgGrey, TapeValue, TapeTemp, Unit;
         public readonly StringFormat Center, Left, Right;
         public readonly SolidBrush Key, Plate, PlateHot;
@@ -56,8 +56,12 @@ namespace MotorGuard.Plugin
             Peak = new Pen(Color.FromArgb(140, t.Value), 1f); PeakOnRed = new Pen(Color.White, 1f);
             Rim = new Pen(t.AlarmRim, 1.2f);
             BoxHair = new Pen(t.ChromeLine, 1f); BoxAmber = new Pen(t.Yellow, 1f);
-            Icon = new Pen(t.ButtonIcon, 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-            IconPin = new Pen(t.Green, 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            Icon = new Pen(t.ButtonIcon, 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            IconPin = new Pen(t.Green, 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            IconClose = new Pen(t.Value, 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            IconBrush = new SolidBrush(t.ButtonIcon);
+            CloseHot = new SolidBrush(Color.FromArgb(0xC4, 0x2B, 0x1C));   // red in every theme, never mistaken for the grey tiles
+            HaloOk = new SolidBrush(Color.FromArgb(56, t.Green)); HaloAmber = new SolidBrush(Color.FromArgb(56, t.Yellow)); HaloRed = new SolidBrush(Color.FromArgb(56, t.Red));
             Key = new SolidBrush(Renderer.Key);
             Plate = new SolidBrush(t.ButtonBack);
             PlateHot = new SolidBrush(t.PlateHover);
@@ -130,7 +134,7 @@ namespace MotorGuard.Plugin
             foreach (var d in new IDisposable[] { Bg, Surf, Surf2, Hover, T1, T2, T3, MsgRed, White, PinkText, PinkLabel, OnRedTrack, BoxOnRed, OkBrush, AmberZone, RedZone, OkZone,
                 Hair, HairArm, TrackOuter, TrackInner, TrackOuterRed, TrackInnerRed, BandAmber, BandRed, Limit, Peak, PeakOnRed, Rim, BoxHair, BoxAmber, Icon, IconPin,
                 Value, Value3, Temp, Label, Msg, MsgGrey, TapeValue, TapeTemp, Unit, Center, Left, Right,
-                Key, Plate, PlateHot, PlateRim })
+                Key, Plate, PlateHot, PlateRim, IconClose, IconBrush, CloseHot, HaloOk, HaloAmber, HaloRed })
                 d.Dispose();
         }
     }
