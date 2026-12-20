@@ -1,0 +1,18 @@
+# .NET build output
+bin/
+obj/
+source/out/
+
+# Release DLL: built by build-offline.sh, shipped in the release zip
+plugin/*.dll
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+
+# generated knowledge graph
+graphify-out/

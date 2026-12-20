@@ -50,4 +50,4 @@ Background window; ChromeLine header line, frame arms, hairlines; Slate ring dis
 
 ## Release checklist
 
-Bump `Directory.Build.props` version; `./build-offline.sh`; update README / TESTING / this file; zip `MotorGuard-x.y.z/` with `plugin/`, `source/` (no bin/obj/out), README; unzip fresh and run `./build-offline.sh --quick`.
+Bump `Directory.Build.props` version; `./build-offline.sh`; copy `src/MotorGuard.Plugin/bin/Release/MotorGuard.dll` to `plugin/` (not in git); update README / TESTING / this file; zip `MotorGuard-x.y.z/` with `plugin/`, `source/` (no bin/obj/out), README; unzip fresh and run `./build-offline.sh --quick`.
