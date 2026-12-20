@@ -1,10 +1,7 @@
 # .NET build output
 bin/
 obj/
-source/out/
-
-# Release DLL: built by build-offline.sh, shipped in the release zip
-plugin/*.dll
+out/
 
 # IDE / OS
 .vs/

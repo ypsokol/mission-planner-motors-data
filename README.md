@@ -6,7 +6,7 @@ Shows load (A) and temperature (°C) of all four motors of a quad, with one red 
 
 1. Close Mission Planner.
 2. **Unblock the zip first:** right-click the zip → Properties → tick **Unblock** → OK. (Windows blocks DLLs from downloaded zips; a blocked plugin silently does not load.)
-3. Unpack and copy `plugin/MotorGuard.dll` into Mission Planner's `plugins` folder
+3. Unpack and copy `MotorGuard.dll` into Mission Planner's `plugins` folder
    (usually `C:\Program Files (x86)\Mission Planner\plugins`).
 4. Start Mission Planner.
 
@@ -110,4 +110,4 @@ Invalid values fall back to safe defaults. Log: `%LOCALAPPDATA%\MotorGuard\motor
 
 ## Build from source
 
-See `source/TESTING.md`. One command: `./build-offline.sh` (or `--quick`).
+See `TESTING.md`. One command: `./build-offline.sh` (or `--quick`).
