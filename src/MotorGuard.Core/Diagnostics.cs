@@ -123,9 +123,8 @@ namespace MotorGuard.Core
                 var fi = new FileInfo(path);
                 if (fi.Length > 64 * 1024) { log?.Write("settings file too large, using defaults"); return Config.Parse(null, out _); }
                 var text = File.ReadAllText(path, Encoding.UTF8);
-                int bad;
-                var c = Config.Parse(text, out bad);
-                if (bad > 0) log?.Write("settings: ignored " + bad + " bad line(s)");
+                var c = Config.Parse(text, out int bad, out string rejected);
+                if (bad > 0) log?.Write("settings: ignored " + bad + " bad line(s)" + (rejected.Length > 0 ? ": " + rejected.Replace(" ", ", ") : ""));
                 return c;
             }
             catch (Exception ex)
@@ -142,7 +141,12 @@ namespace MotorGuard.Core
             {
                 var dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.WriteAllText(tmp, cfg.Serialize(), new UTF8Encoding(false));
+                using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                {
+                    var bytes = new UTF8Encoding(false).GetBytes(cfg.Serialize());
+                    f.Write(bytes, 0, bytes.Length);
+                    f.Flush(true);   // on the disk before it replaces the old file: a power cut must not lose the limits
+                }
                 if (File.Exists(path))
                 {
                     try { File.Replace(tmp, path, null); }

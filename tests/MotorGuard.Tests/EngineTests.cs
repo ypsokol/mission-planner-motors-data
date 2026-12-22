@@ -249,6 +249,24 @@ namespace MotorGuard.Tests
         }
 
         [Test]
+        public void ColdEsc_WrappedByte_ReadsAsBelowZero()
+        {
+            // ArduPilot sends the temperature as one unsigned byte: -10 °C arrives as 246.
+            Assert.AreEqual(-10, MotorEngine.SanitizeTemp(246), 0.001);
+            Assert.AreEqual(-1, MotorEngine.SanitizeTemp(255), 0.001);
+            Assert.AreEqual(-40, MotorEngine.SanitizeTemp(216), 0.001);
+            Assert.IsTrue(float.IsNaN(MotorEngine.SanitizeTemp(256)));
+            var e = Sim.Engine(); Sim.All(e, 50, 246); e.Update();
+            Assert.AreEqual(MessageKind.None, e.Message, "a cold ESC is not an overheated one");
+            Assert.AreEqual(0, e.AlarmMask);
+            foreach (float hot in new[] { 101f, 150f, 215f })
+            {
+                Sim.All(e, 50, hot); e.Update();
+                Assert.AreEqual(MessageKind.Overheat, e.Message, "real heat still alarms: " + hot);
+            }
+        }
+
+        [Test]
         public void BadIndices_Ignored()
         {
             var e = Sim.Engine();
@@ -257,6 +275,52 @@ namespace MotorGuard.Tests
             Assert.IsFalse(e.MotorAlarm(-3));
             Assert.IsFalse(e.AlarmActive(7, AlarmKind.Overheat));
             Assert.AreEqual(0, e.AlarmMask);
+        }
+
+        [Test]
+        public void Frame_DecidesWhichMotorsCount()
+        {
+            foreach (var f in new[] { FrameKind.QuadX, FrameKind.HexaX, FrameKind.OctoX, FrameKind.X8 })
+                for (int m = 0; m < MotorEngine.MaxMotors; m++)
+                {
+                    var e = Sim.Engine();
+                    e.SelectFrame(f);
+                    for (int i = 0; i < MotorEngine.MaxMotors; i++) e.SetMotor(i, i == m ? 105 : 40, 50);
+                    e.Update();
+                    bool has = m < (f == FrameKind.QuadX ? 4 : f == FrameKind.HexaX ? 6 : 8);
+                    Assert.AreEqual(has ? 1 << m : 0, e.AlarmMask, f + " M" + (m + 1));
+                    Assert.AreEqual(has ? MessageKind.Overload : MessageKind.None, e.Message, f + " M" + (m + 1));
+                }
+            // fewer motors than before: alarms of the removed ones go away
+            var s = Sim.Engine();
+            s.SelectFrame(FrameKind.OctoX); s.SetMotor(7, 130, 50); s.Update();
+            Assert.AreEqual(1 << 7, s.AlarmMask);
+            s.SelectFrame(FrameKind.QuadX); s.Update();
+            Assert.AreEqual(0, s.AlarmMask);
+        }
+
+        [Test]
+        public void AutoFrame_FromVehicleTypeAndFrameText()
+        {
+            Func<int, string, FrameKind, FrameKind> auto = Frames.Auto;
+            Assert.AreEqual(FrameKind.QuadX, auto(2, "Frame: QUAD/X", FrameKind.X8));
+            Assert.AreEqual(FrameKind.HexaX, auto(13, null, FrameKind.QuadX));
+            Assert.AreEqual(FrameKind.X8, auto(14, "Frame: OCTAQUAD/X", FrameKind.OctoX));
+            Assert.AreEqual(FrameKind.X8, auto(14, "Frame: OCTA_QUAD", FrameKind.QuadX), "Copter 4.0 spelling");
+            Assert.AreEqual(FrameKind.OctoX, auto(14, "Frame: OCTA/X", FrameKind.X8));
+            Assert.AreEqual(FrameKind.OctoX, auto(14, "", FrameKind.QuadX), "no text yet");
+            Assert.AreEqual(FrameKind.X8, auto(14, "EKF3 origin frame set", FrameKind.X8), "an unrelated message must not change the layout in flight");
+            foreach (int other in new[] { 0, 1, 18, 29, -1 })
+                Assert.AreEqual(FrameKind.HexaX, auto(other, "Frame: OCTAQUAD/X", FrameKind.HexaX), "type " + other + " keeps the frame");
+
+            var e = Sim.Engine();
+            Assert.AreEqual(FrameKind.QuadX, e.Frame, "before the first heartbeat");
+            e.SetVehicle(13, "Frame: HEXA/X"); e.SelectFrame(FrameKind.Auto);
+            Assert.AreEqual(6, e.Count);
+            e.SelectFrame(FrameKind.X8);
+            Assert.AreEqual(FrameKind.X8, e.Frame, "the pilot's choice wins");
+            e.SelectFrame(FrameKind.Auto);
+            Assert.AreEqual(FrameKind.HexaX, e.Frame, "back to Auto");
         }
 
         [Test]

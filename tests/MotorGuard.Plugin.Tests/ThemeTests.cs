@@ -208,7 +208,7 @@ namespace MotorGuard.Plugin.Tests
                             foreach (float scale in new[] { 1f, 2f })
                             {
                                 var v = new ViewState();
-                                v.From(e, false);
+                                v.From(e);
                                 using (var a = Frame(r, d, v, scale, keyBrush))
                                 using (var m = Frame(r, d, v, scale, testBrush))
                                     for (int y = 0; y < a.Height; y++)

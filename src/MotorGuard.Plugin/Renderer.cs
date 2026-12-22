@@ -7,7 +7,7 @@ using MotorGuard.Core;
 namespace MotorGuard.Plugin
 {
     /// <summary>
-    /// Paints the window in logical 224 x 214 units; the caller's scale is applied with a transform.
+    /// Paints the window in logical units, 224 wide and 214 high (Rings with 6 or 8 motors: see HeightOf); the caller's scale is applied with a transform.
     /// Draws the shared parts (background, header, message strip) and hands the body to the Rings or Tapes painter.
     /// All GDI objects are created once (Palette and the painters), so painting never allocates.
     /// </summary>
@@ -26,7 +26,7 @@ namespace MotorGuard.Plugin
         public const string FaultText = "Plugin error, see log";
 
         private Paints _p;
-        private RingsPainter _rings;
+        private RingsPainter[] _rings;   // index = FrameKind
         private TapesPainter _tapes;
         private readonly GraphicsPath _msgPill;
         private readonly GraphicsPath _tile = RoundRect(0, 0, 15, 13, 4);   // hover tile, drawn at a translate
@@ -44,7 +44,7 @@ namespace MotorGuard.Plugin
         private void Build(Palette theme)
         {
             _p = new Paints(theme);
-            _rings = new RingsPainter(_p);
+            _rings = Array.ConvertAll(FrameLayout.All, l => new RingsPainter(_p, l));
             _tapes = new TapesPainter(_p);
         }
 
@@ -59,7 +59,8 @@ namespace MotorGuard.Plugin
             if (_disposed || theme == null || ReferenceEquals(theme, _p.Theme)) return;
             var oldP = _p; var oldR = _rings; var oldT = _tapes;
             Build(theme);
-            oldR.Dispose(); oldT.Dispose(); oldP.Dispose();
+            foreach (var r in oldR) r.Dispose();
+            oldT.Dispose(); oldP.Dispose();
         }
 
         internal static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
@@ -75,10 +76,13 @@ namespace MotorGuard.Plugin
         }
 
         /// <summary>Rounded window outline in device pixels (for the window region).</summary>
-        public static GraphicsPath WindowShape(float scale)
+        public static GraphicsPath WindowShape(float scale, float height)
         {
-            return RoundRect(0, 0, (float)Math.Ceiling(W * scale), (float)Math.Ceiling(H * scale), 12 * scale);
+            return RoundRect(0, 0, (float)Math.Ceiling(W * scale), (float)Math.Ceiling(height * scale), 12 * scale);
         }
+
+        /// <summary>Window height in logical units: Rings depends on the frame, Tapes never changes.</summary>
+        public static float HeightOf(DesignKind design, FrameKind frame) { return design == DesignKind.Tapes ? H : FrameLayout.All[(int)frame].Height; }
 
         // ---------------- hit testing ----------------
         public static float ButtonX(HeaderButton b) { return b == HeaderButton.Close ? W - 15 : b == HeaderButton.Pin ? W - 33 : W - 51; }
@@ -108,6 +112,7 @@ namespace MotorGuard.Plugin
         internal void Paint(Graphics g, float scale, DesignKind design, ViewState v, Config cfg, bool seeThrough, Brush keyBrush)
         {
             if (_disposed) return;
+            float h = HeightOf(design, v.Frame);
             var saved = g.Save();
             try
             {
@@ -119,15 +124,16 @@ namespace MotorGuard.Plugin
                 {
                     // no smoothing on the key fill: its edge must stay exactly the key colour
                     g.SmoothingMode = SmoothingMode.None;
-                    g.FillRectangle(keyBrush, -1, -1, W + 2, H + 2);
+                    g.FillRectangle(keyBrush, -1, -1, W + 2, h + 2);
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                 }
                 else
                 {
-                    g.FillRectangle(_p.Bg, 0, 0, W, H);
+                    g.FillRectangle(_p.Bg, 0, 0, W, h);
                 }
                 PaintHeader(g, v, seeThrough);
-                if (design == DesignKind.Tapes) _tapes.Paint(g, v, cfg, seeThrough); else _rings.Paint(g, v, cfg);
+                if (design == DesignKind.Tapes) _tapes.Paint(g, v, cfg, seeThrough); else _rings[(int)v.Frame].Paint(g, v, cfg);
+                g.TranslateTransform(0, h - H);
                 PaintMessage(g, v, seeThrough);
             }
             finally
@@ -220,7 +226,7 @@ namespace MotorGuard.Plugin
         {
             if (_disposed) return;
             _disposed = true;
-            _rings.Dispose();
+            foreach (var r in _rings) r.Dispose();
             _tapes.Dispose();
             _msgPill.Dispose();
             _tile.Dispose();

@@ -15,6 +15,7 @@ namespace MotorGuard.Core
         public const int NoPosition = int.MinValue;
 
         public DesignKind Design = DesignKind.Rings;
+        public FrameKind Frame = FrameKind.Auto; // which motors the vehicle has; Auto = from the vehicle type
         public bool Pinned = true;
         public bool Visible;                    // window was open when Mission Planner last closed
         public int BgOpacity = 100;             // background plate only: 100 (solid), 80, 60, 40, 20
@@ -45,6 +46,7 @@ namespace MotorGuard.Core
         public void Normalize()
         {
             if (Design != DesignKind.Rings && Design != DesignKind.Tapes) Design = DesignKind.Rings;
+            if (Frame < FrameKind.Auto || Frame > FrameKind.X8) Frame = FrameKind.Auto;
             if (Theme == null || !IsThemeName(Theme)) Theme = "";
             if (Array.IndexOf(AllowedScales, ScalePercent) < 0) ScalePercent = 100;
             if (Array.IndexOf(AllowedBgOpacity, BgOpacity) < 0) BgOpacity = 100;
@@ -88,6 +90,7 @@ namespace MotorGuard.Core
             var sb = new StringBuilder(512);
             sb.Append("# MotorGuard settings. Edit only while Mission Planner is closed.\r\n");
             sb.Append("design=").Append(Design == DesignKind.Tapes ? "tapes" : "rings").Append("\r\n");
+            sb.Append("frame=").Append(Frames.Keys[(int)Frame]).Append("\r\n");
             sb.Append("pinned=").Append(Pinned ? "1" : "0").Append("\r\n");
             sb.Append("visible=").Append(Visible ? "1" : "0").Append("\r\n");
             sb.Append("bg_opacity=").Append(BgOpacity.ToString(ci)).Append("\r\n");
@@ -107,11 +110,20 @@ namespace MotorGuard.Core
             return sb.ToString();
         }
 
-        /// <summary>Parses settings text. Unknown keys and bad values are ignored; never throws.</summary>
         public static Config Parse(string text, out int badLines)
+        {
+            return Parse(text, out badLines, out _);
+        }
+
+        /// <summary>
+        /// Parses settings text. Unknown keys and bad values are ignored; never throws. Files are edited by hand:
+        /// "80,5" and a "# comment" after the value are accepted. rejected = names of the settings with a bad value.
+        /// </summary>
+        public static Config Parse(string text, out int badLines, out string rejected)
         {
             var c = new Config();
             badLines = 0;
+            rejected = "";
             if (string.IsNullOrEmpty(text)) { c.Normalize(); return c; }
             if (text.Length > 64 * 1024) text = text.Substring(0, 64 * 1024);
             var ci = CultureInfo.InvariantCulture;
@@ -122,9 +134,9 @@ namespace MotorGuard.Core
                 int eq = line.IndexOf('=');
                 if (eq <= 0) { badLines++; continue; }
                 var key = line.Substring(0, eq).Trim().ToLowerInvariant();
-                var val = line.Substring(eq + 1).Trim();
+                var val = line.Substring(eq + 1).Split('#')[0].Trim();
                 double d; int i; bool b;
-                bool okD = double.TryParse(val, NumberStyles.Float, ci, out d);
+                bool okD = double.TryParse(val.Replace(',', '.'), NumberStyles.Float, ci, out d);
                 bool okI = int.TryParse(val, NumberStyles.Integer, ci, out i);
                 bool okB = TryBool(val, out b);
                 bool ok = true;
@@ -134,6 +146,10 @@ namespace MotorGuard.Core
                         if (val.Equals("tapes", StringComparison.OrdinalIgnoreCase)) c.Design = DesignKind.Tapes;
                         else if (val.Equals("rings", StringComparison.OrdinalIgnoreCase)) c.Design = DesignKind.Rings;
                         else ok = false;
+                        break;
+                    case "frame":
+                        int f = Array.IndexOf(Frames.Keys, val.ToLowerInvariant());
+                        if (f >= 0) c.Frame = (FrameKind)f; else ok = false;
                         break;
                     case "pinned": if (okB) c.Pinned = b; else ok = false; break;
                     case "visible": if (okB) c.Visible = b; else ok = false; break;
@@ -150,7 +166,9 @@ namespace MotorGuard.Core
                     case "lost_after_s": if (okD) c.LostAfterS = d; else ok = false; break;
                     default: ok = true; break; // unknown key: ignore silently (forward compatible)
                 }
-                if (!ok) badLines++;
+                if (ok) continue;
+                badLines++;
+                if (Array.IndexOf(rejected.Split(' '), key) < 0) rejected = (rejected + " " + key).TrimStart();
             }
             if (c.WindowX == NoPosition || c.WindowY == NoPosition) { c.WindowX = NoPosition; c.WindowY = NoPosition; }
             c.Normalize();

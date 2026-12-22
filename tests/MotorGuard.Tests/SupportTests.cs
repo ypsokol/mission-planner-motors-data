@@ -53,6 +53,13 @@ namespace MotorGuard.Tests
             Assert.AreEqual(0, bad3);
             Config.Parse("pinned=yes", out int bad4);
             Assert.AreEqual(1, bad4);
+            // frame type
+            Assert.AreEqual(FrameKind.Auto, Config.Parse(null, out _).Frame, "default: auto");
+            foreach (FrameKind k in Enum.GetValues(typeof(FrameKind)))
+                Assert.AreEqual(k, Config.Parse(new Config { Frame = k }.Serialize(), out _).Frame);
+            Assert.AreEqual(FrameKind.HexaX, Config.Parse("frame=HEXA_X", out _).Frame);
+            Assert.AreEqual(FrameKind.Auto, Config.Parse("frame=2", out int badFrame).Frame);
+            Assert.AreEqual(1, badFrame);
             // theme name and rounded corners
             Assert.AreEqual("", Config.Parse(null, out _).Theme, "default: no saved theme");
             Assert.IsTrue(Config.Parse(null, out _).Rounded, "default: rounded");
@@ -81,6 +88,28 @@ namespace MotorGuard.Tests
             Assert.AreEqual(20.0, c.OverheatC);
             Assert.AreEqual(1.0, c.LostAfterS);
             Assert.AreEqual(Config.NoPosition, c.WindowX, "x without y is dropped");
+        }
+
+        [Test]
+        public void HandEditedValues_CommaAndComment_Accepted_RejectedKeysLogged()
+        {
+            var c = Config.Parse("overload_a=80,5\nthrust_loss_a = 95 # my limit\nframe=x8         # auto, quad_x\nvisible=1   # open", out int bad);
+            Assert.AreEqual(0, bad);
+            Assert.AreEqual(80.5, c.OverloadA);
+            Assert.AreEqual(95.0, c.ThrustLossA);
+            Assert.AreEqual(FrameKind.X8, c.Frame);
+            Assert.IsTrue(c.Visible);
+
+            var path = Path.Combine(Path.GetTempPath(), "mg-test-" + Guid.NewGuid().ToString("N") + ".ini");
+            var log = new MemLog();
+            try
+            {
+                File.WriteAllText(path, "overload_a=eighty\noverload_a=80 A\nscale=big\njust text");
+                SettingsStore.Load(path, log);
+                Assert.AreEqual(1, log.Lines.Count);
+                Assert.AreEqual("settings: ignored 4 bad line(s): overload_a, scale", log.Lines[0]);
+            }
+            finally { File.Delete(path); }
         }
 
         [Test]
@@ -199,11 +228,13 @@ namespace MotorGuard.Tests
             {
                 if (rnd.Next(50) == 0) e.SetLink(rnd.Next(4) != 0, rnd.Next(3) == 0 ? ages[rnd.Next(ages.Length)] : rnd.NextDouble() * 10 - 1);
                 if (rnd.Next(100) == 0) e.SetArmed(rnd.Next(2) == 0, rnd.Next(2) == 0);
-                for (int i = 0; i < 4; i++)
+                if (rnd.Next(200) == 0) e.SetVehicle(rnd.Next(16), rnd.Next(2) == 0 ? "Frame: OCTAQUAD/X" : null);
+                if (rnd.Next(100) == 0) e.SelectFrame((FrameKind)rnd.Next(5));
+                for (int i = 0; i < 8; i++)
                 {
                     float c = rnd.Next(20) == 0 ? specials[rnd.Next(specials.Length)] : (float)(rnd.NextDouble() * 160 - 10);
                     float tt = rnd.Next(20) == 0 ? specials[rnd.Next(specials.Length)] : (float)(rnd.NextDouble() * 140 - 20);
-                    e.SetMotor(rnd.Next(10) == 0 ? rnd.Next(-3, 8) : i, c, tt);
+                    e.SetMotor(rnd.Next(10) == 0 ? rnd.Next(-3, 12) : i, c, tt);
                 }
                 e.Update();
 
@@ -211,7 +242,8 @@ namespace MotorGuard.Tests
                 if (red != (e.AlarmMask != 0)) throw new Exception("red message must match motor mask at step " + step);
                 if (e.Link != LinkState.Live && (e.AlarmMask != 0 || e.Message != MessageKind.NoLink))
                     throw new Exception("no link must clear alarms at step " + step);
-                for (int i = 0; i < 4; i++)
+                if (e.AlarmMask >> e.Count != 0) throw new Exception("alarm on a motor the frame does not have at step " + step);
+                for (int i = 0; i < 8; i++)
                 {
                     float s = e.Current(i);
                     if (!float.IsNaN(s) && (s < 0 || s > MotorEngine.CurrentMax)) throw new Exception("current out of range " + s);
@@ -225,8 +257,9 @@ namespace MotorGuard.Tests
         public void Updates_DoNotAllocate()
         {
             var e = Sim.Engine(); Sim.All(e, 50, 50); e.Update();
+            NumberText.Of(1);   // build the number table (about 130 KB, once per session) before measuring
+            long before = GC.GetTotalMemory(true);   // collects, so count GCs only after it
             int gen0 = GC.CollectionCount(0);
-            long before = GC.GetTotalMemory(true);
             for (int i = 0; i < 1000000; i++)
             {
                 e.SetMotor(i & 3, 90 + (i % 40), 80 + (i % 30));

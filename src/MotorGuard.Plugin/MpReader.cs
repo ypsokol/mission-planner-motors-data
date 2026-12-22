@@ -21,15 +21,17 @@ namespace MotorGuard.Plugin
         public const string BaseStream = "BaseStream";
         public const string IsOpen = "IsOpen";
         public const string Armed = "armed";
+        public const string VehicleType = "aptype";        // MAV_TYPE from the heartbeat
+        public const string FrameText = "FrameString";     // "Frame: OCTAQUAD/X", sent by ArduPilot on connect
         public const string HostMapMenu = "FDMenuMap";
 
-        public static readonly string[] Current = { "esc1_curr", "esc2_curr", "esc3_curr", "esc4_curr" };
-        public static readonly string[] Temp = { "esc1_temp", "esc2_temp", "esc3_temp", "esc4_temp" };
-        public static readonly string[] Volt = { "esc1_volt", "esc2_volt", "esc3_volt", "esc4_volt" };
+        public static readonly string[] Current = { "esc1_curr", "esc2_curr", "esc3_curr", "esc4_curr", "esc5_curr", "esc6_curr", "esc7_curr", "esc8_curr" };
+        public static readonly string[] Temp = { "esc1_temp", "esc2_temp", "esc3_temp", "esc4_temp", "esc5_temp", "esc6_temp", "esc7_temp", "esc8_temp" };
+        public static readonly string[] Volt = { "esc1_volt", "esc2_volt", "esc3_volt", "esc4_volt", "esc5_volt", "esc6_volt", "esc7_volt", "esc8_volt" };
 
         /// <summary>Every member the plugin may read: the fixed names plus the per-motor ESC names above.</summary>
         public static readonly string[] All = Join(
-            new[] { ComPort, Mav, Cs, LastValidPacket, BaseStream, IsOpen, Armed, HostMapMenu }, Current, Temp, Volt);
+            new[] { ComPort, Mav, Cs, LastValidPacket, BaseStream, IsOpen, Armed, VehicleType, FrameText, HostMapMenu }, Current, Temp, Volt);
 
         private static string[] Join(params string[][] parts)
         {
@@ -122,6 +124,12 @@ namespace MotorGuard.Plugin
             return Compile<Func<object, float>>(type, name, false, IsNumber, typeof(float));
         }
 
+        /// <summary>Whole number or enum value.</summary>
+        public static Func<object, int> Int(Type type, string name)
+        {
+            return Compile<Func<object, int>>(type, name, false, t => t.IsEnum || IsNumber(t), typeof(int));
+        }
+
         public static Func<object, bool> Bool(Type type, string name)
         {
             return Compile<Func<object, bool>>(type, name, false, t => t == typeof(bool), typeof(bool));
@@ -156,12 +164,14 @@ namespace MotorGuard.Plugin
         private Type _mavType;
         private Func<object, object> _cs;
         private Func<object, DateTime> _mavPacket;
+        private Func<object, int> _vehicleType;
+        private Func<object, object> _frameText;
 
         private Type _csType;
         private Func<object, bool> _armed;
-        private readonly Func<object, float>[] _curr = new Func<object, float>[MotorEngine.MotorCount];
-        private readonly Func<object, float>[] _temp = new Func<object, float>[MotorEngine.MotorCount];
-        private readonly Func<object, float>[] _volt = new Func<object, float>[MotorEngine.MotorCount];
+        private readonly Func<object, float>[] _curr = new Func<object, float>[MotorEngine.MaxMotors];
+        private readonly Func<object, float>[] _temp = new Func<object, float>[MotorEngine.MaxMotors];
+        private readonly Func<object, float>[] _volt = new Func<object, float>[MotorEngine.MaxMotors];
         private bool _warnedNoEsc;
 
         public MpReader(FaultGuard guard)
@@ -222,6 +232,7 @@ namespace MotorGuard.Plugin
             object mav = _mav != null ? _mav(com) : null;
             if (mav == null) { engine.SetLink(false, double.NaN); return; }
             if (mav.GetType() != _mavType) ResolveMav(mav.GetType());
+            if (_vehicleType != null) engine.SetVehicle(_vehicleType(mav), _frameText != null ? _frameText(mav) as string : null);
 
             object cs = _cs != null ? _cs(mav) : null;
             if (cs == null) { engine.SetLink(false, double.NaN); return; }
@@ -240,7 +251,7 @@ namespace MotorGuard.Plugin
             if (_armed != null) engine.SetArmed(true, _armed(cs));
             else engine.SetArmed(false, false);
 
-            for (int i = 0; i < MotorEngine.MotorCount; i++)
+            for (int i = 0; i < MotorEngine.MaxMotors; i++)
             {
                 float c = _curr[i] != null ? _curr[i](cs) : float.NaN;
                 float t = _temp[i] != null ? _temp[i](cs) : float.NaN;
@@ -284,6 +295,8 @@ namespace MotorGuard.Plugin
             _mavType = t;
             _cs = Getters.Object(t, MpNames.Cs);
             _mavPacket = Getters.Time(t, MpNames.LastValidPacket);
+            _vehicleType = Getters.Int(t, MpNames.VehicleType);
+            _frameText = Getters.Object(t, MpNames.FrameText);
             _csType = null;
             if (_cs == null) _guard.Info("MAV has no readable cs; showing no link");
         }
@@ -293,7 +306,7 @@ namespace MotorGuard.Plugin
             _csType = t;
             _armed = Getters.Bool(t, MpNames.Armed);
             int found = 0;
-            for (int i = 0; i < MotorEngine.MotorCount; i++)
+            for (int i = 0; i < MotorEngine.MaxMotors; i++)
             {
                 _curr[i] = Getters.Number(t, MpNames.Current[i]);
                 _temp[i] = Getters.Number(t, MpNames.Temp[i]);
@@ -301,10 +314,10 @@ namespace MotorGuard.Plugin
                 if (_curr[i] != null) found++;
                 if (_temp[i] != null) found++;
             }
-            if (found < 2 * MotorEngine.MotorCount && !_warnedNoEsc)
+            if (found < 2 * MotorEngine.MaxMotors && !_warnedNoEsc)
             {
                 _warnedNoEsc = true;
-                _guard.Info("ESC members found: " + found + " of 8 in this Mission Planner build");
+                _guard.Info("ESC members found: " + found + " of " + 2 * MotorEngine.MaxMotors + " in this Mission Planner build");
             }
         }
     }

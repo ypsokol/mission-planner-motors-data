@@ -1,6 +1,6 @@
 # MotorGuard — knowledge file
 
-Mission Planner plugin (.NET Framework 4.7.2, WinForms) showing load and temperature of 4 motors (Quad X).
+Mission Planner plugin (.NET Framework 4.7.2, WinForms) showing load and temperature of 4, 6 or 8 motors (Quad X, Hexa X, Octo X, X8).
 Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the result.
 
 ## Owner decisions (keep)
@@ -13,6 +13,7 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
 - 1.4.0 looks: menu Background 100/80/60/40/20 % (background only) and Transparent design. Two own windows: `Backdrop` (Opacity, owns the interface, forwards mouse, shares the menu) under `MotorWindow` (TransparencyKey = `Renderer.Key` #0B0C0E when `Config.SeeThrough`). Plates for buttons, grey status, Tapes labels/readouts when see-through. Key-colour proof test guards that nothing is drawn in the key colour.
 - 1.5.0 themes: colours live in `Themes/` (`Palette` base class + one class per theme + `Palettes.All`, shape from DESIGN.md section 4). Theme menu (right click / •••) saves `theme=`; Classic = the 1.4.0 look and the default, then Improved, Graphite, Night ops, High contrast, Ocean, Warm sand (values copied from DESIGN.md). "Rounded corners" menu item saves `rounded=` (off = no window region). Drawing code does not know colours, it reads `Paints` (built from the theme).
 - 1.6.0 header: link dot (green live / yellow stale or no ESC data / red no link or plugin error) on the left, bare icons ••• pin ✕ on the right, no divider; tile only on hover (✕ red `#C42B1C`); see-through plates have no rim. Grey "No link"/"No ESC data" strips are replaced by the dot; only red alarms get a strip.
+- 1.7.0 frames: Motors menu = Auto (default, from the vehicle) or a fixed frame, saved as `frame=`. Rings: window stays 224 wide, contents shrink, height follows the frame; Hexa = hexagon, Octo = circle, X8 = pairs side by side (outer = top ▲, inner = bottom ▼, the only mark on rings). **Tapes is not touched**: always M1–M4, while the red strip covers all motors.
 - Designs: Rings (default) and Tapes, switched from the window menu (right click or •••). Header: ••• menu, pin, close. Close = hide.
 - First release may flicker: whole-window repaint on change (DoubleBuffered).
 - One edition only (no side-by-side build). No image docs / guide PNG.
@@ -24,6 +25,7 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
 - `src/MotorGuard.Plugin` — compiles Core sources in, so the release is a single `MotorGuard.dll`.
   - `MpReader.cs`: `MpNames` allowlist + compiled read-only getters (Expression property/field access, no boxing). Re-resolves when runtime types change; ResolveMain retries every 5 s.
   - `Renderer.cs`: logical 224 × 214 units, scaled by transform; draws background, header, message strip and calls one painter. `Paints.cs` owns every pen, brush and font (built once from the theme; `Renderer.SetTheme` rebuilds it and disposes the old one). `Themes/`: colours only, see Theme tokens below. `RingsPainter.cs` / `TapesPainter.cs`: one design each; a new design = a new painter.
+  - `FrameLayout.cs`: ring offsets per frame; scale, centre and height are calculated from them. New frame = entry in Core `Frames` (enum, key, name, count, Auto rule) + one row here.
   - `NoActivateWindow.cs`: base of `MotorWindow` and `Backdrop` (WS_EX_NOACTIVATE + MA_NOACTIVATE, guarded mouse entry points). Fix window-chrome bugs here, once.
   - `MotorWindow.cs`: manual drag, region for rounded corners, menu. Every clickable menu item is created by `Item()` so Dispose unsubscribes it (Mono leak, see Lessons).
   - `MotorGuardPlugin.cs`: lifecycle; FDMenuMap read through the allowlisted getter.
@@ -37,9 +39,14 @@ Background window; ChromeLine header line, frame arms, hairlines; Slate ring dis
 
 - `MAVState.lastvalidpacket = DateTime.UtcNow` (UTC!). Compare in the stamp's own Kind (`MotorEngine.PacketAgeSeconds`). It lives on MAVState, not MAVLinkInterface.
 - `MainV2.comPort` static property; `MAVLinkInterface.MAV` and `BaseStream` properties; `MAVState.cs` field; `CurrentState.escN_curr/_temp/_volt` and `armed` are float/bool auto-properties (escN_curr = cA/100).
+- `MAVState.aptype` (enum MAV_TYPE: byte; 2 quad, 13 hexa **and Y6**, 14 octo **and X8**, 0 before the first heartbeat). `MAVState.FrameString` = any status text containing "frame", normally "Frame: OCTAQUAD/X" on connect (Copter 4.0: "OCTA_QUAD"); it can be overwritten in flight, so a text that names no octo keeps the current frame.
+- ArduPilot `MotorDef` tables: motor number = array index + 1; the last column is the motor *test* order, not the motor number.
 - `Plugin.loopratehz` and `NextRun` are virtual. Loop runs on one background thread shared by all plugins (exceptions logged by MP); Loaded runs on the UI thread via PluginInit; Exit runs on the plugin thread while the UI pumps DoEvents.
+- ESC temperature is `uint8_t` in MAVLink and ArduPilot casts a signed value into it: -10 °C arrives as 246. `SanitizeTemp` reads 216-255 as value - 256; do not raise `TempMax` above 215.
+- All plugins share one thread (`PluginThread` calls each `Loop()` in turn): a hung plugin freezes MotorGuard. Owner decision (2026-12-22): no watchdog timer, documented as a known limit.
 - Never use Environment.TickCount for time (negative after 24.9 days); use `Clock.Seconds` (Stopwatch).
 - Faults from Mission Planner objects must never switch the plugin off: back off, recover on first good read.
+- An exception in `Loop()` must reach the window (`MotorWindow.PostFault`), otherwise old values look live.
 - Tests must run outside UTC (TZ=Europe/Kyiv) and stubs must behave like MP over time (moving packet stamp).
 
 ## Lessons (Mono / runtime)
@@ -51,4 +58,4 @@ Background window; ChromeLine header line, frame arms, hairlines; Slate ring dis
 
 ## Release checklist
 
-Bump `Directory.Build.props` version; `./build-offline.sh`; build `src/MotorGuard.Plugin/bin/Release/MotorGuard.dll` (not in git); update README / TESTING / this file; run `./build-offline.sh --quick` on a fresh checkout.
+Bump `Directory.Build.props` version; `./build-offline.sh` (Linux, or Git Bash on Windows; all gates must be green, there are no "known failures" any more); build `src/MotorGuard.Plugin/bin/Release/MotorGuard.dll` (not in git); update README / TESTING / this file; run `./build-offline.sh --quick` on a fresh checkout.

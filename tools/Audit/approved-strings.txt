@@ -1,5 +1,5 @@
 # Identifier-like string literals in MotorGuard.dll, reviewed by hand. A new string fails the audit until added here.
-# Mission Planner member names (read-only allowlist): BaseStream FDMenuMap IsOpen MAV comPort cs armed lastvalidpacket esc1..4_curr/_temp
+# Mission Planner member names (read-only allowlist): BaseStream FDMenuMap IsOpen MAV comPort cs armed lastvalidpacket aptype FrameString esc1..8_curr/_temp/_volt
 # Settings keys, fault-site names for the log, font names, motor labels, menu words, file names.
 A
 Arial
@@ -79,3 +79,27 @@ Classic
 Improved
 Graphite
 Ocean
+Motors
+frame
+auto
+quad_x
+hexa_x
+octo_x
+x8
+aptype
+FrameString
+OCTA
+OCTAQUAD
+OCTA_QUAD
+esc5_curr
+esc5_temp
+esc5_volt
+esc6_curr
+esc6_temp
+esc6_volt
+esc7_curr
+esc7_temp
+esc7_volt
+esc8_curr
+esc8_temp
+esc8_volt

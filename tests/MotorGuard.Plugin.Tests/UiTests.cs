@@ -113,11 +113,12 @@ namespace MotorGuard.Plugin.Tests
                         bool red = Ui.IsAlarmRed(Ui.At(b, p, w.CurrentScale));
                         Assert.AreEqual((expectMask & (1 << m)) != 0, red, name + ": motor M" + (m + 1) + " red background, pixel " + Ui.At(b, p, w.CurrentScale));
                     }
+                    // an unknown temperature is a thin dash; Windows spreads it over two half-bright rows (242 on a background of 90)
                     if (d == DesignKind.Rings && link)
                         for (int m = 0; m < 4; m++)
                         {
                             Assert.IsTrue(Ui.HasText(b, Ui.RingProbe(m).X, Ui.RingProbe(m).Y + 18, w.CurrentScale), name + ": current value drawn for M" + (m + 1));
-                            Assert.IsTrue(Ui.HasText(b, Ui.RingProbe(m).X, Ui.RingProbe(m).Y + 49, w.CurrentScale, 380), name + ": temperature drawn in the ring gap for M" + (m + 1));
+                            Assert.IsTrue(Ui.HasText(b, Ui.RingProbe(m).X, Ui.RingProbe(m).Y + 49, w.CurrentScale, float.IsNaN(e.Temp(m)) ? 200 : 380), name + ": temperature drawn in the ring gap for M" + (m + 1));
                         }
                     var msgPixel = Ui.At(b, new PointF(Renderer.W - 20, Renderer.H - Renderer.Hdr / 2), w.CurrentScale);
                     Assert.AreEqual(MotorEngine.IsRed(expectMsg), Ui.IsAlarmRed(msgPixel), name + ": red message strip, pixel " + msgPixel);
@@ -269,7 +270,7 @@ namespace MotorGuard.Plugin.Tests
             using (var w = new MotorWindow(cfg, path, new FaultGuard(log, "t"), log))
             {
                 var texts = w.WindowMenu.Items.Cast<ToolStripItem>().Where(i => !(i is ToolStripSeparator)).Select(i => i.Text).ToArray();
-                Assert.AreEqual("Rings|Tapes|Theme|Background|Transparent design|Rounded corners|Pin on top|Size|Close", string.Join("|", texts));
+                Assert.AreEqual("Rings|Tapes|Motors|Theme|Background|Transparent design|Rounded corners|Pin on top|Size|Close", string.Join("|", texts));
                 foreach (var t in texts) Assert.IsFalse(t.Any(ch => ch >= 0x400 && ch <= 0x4FF), "menu must be English: " + t);
 
                 ((ToolStripMenuItem)w.WindowMenu.Items[1]).PerformClick();   // Tapes
@@ -338,6 +339,20 @@ namespace MotorGuard.Plugin.Tests
             {
                 w.Shutdown();   // closing MP while the window is hidden
                 Assert.IsFalse(SettingsStore.Load(path, log).Visible);
+            }
+        }
+
+        [Test]
+        public void Drag_EndsWhenButtonReleaseWasMissed()
+        {
+            using (var w = Ui.Window(new Config()))
+            {
+                w.ShowNear(new Point(100, 100));
+                w.HandleMouseDown(new MouseEventArgs(MouseButtons.Left, 1, 100, 100, 0));
+                var p = w.Location = new Point(w.Left + 40, w.Top + 30);
+                w.HandleMouseMove(new MouseEventArgs(MouseButtons.None, 0, 100, 100, 0));   // released over another window
+                Assert.AreEqual(p, w.Location, "no button down: the window must not follow the mouse");
+                w.CloseWindow();
             }
         }
 
@@ -433,7 +448,7 @@ namespace MotorGuard.Plugin.Tests
         private static ViewState State(float[] c, float[] t, bool link = true, bool fault = false, HeaderButton hover = HeaderButton.None, bool pinned = true)
         {
             var v = new ViewState();
-            v.From(Ui.Engine(c, t, link), fault);
+            v.From(Ui.Engine(c, t, link)); if (fault) v.SetFault();
             v.Hover = hover; v.Pinned = pinned;
             return v;
         }
@@ -674,6 +689,8 @@ namespace MotorGuard.Plugin.Tests
         public class CsSetterOnly { public float esc4_curr { set { } } }
         public class CsIndexed { public float this[int i] { get { return i; } } }
         public class Mav { public CsProps cs = new CsProps(); public DateTime lastvalidpacket = DateTime.Now; }
+        public enum Kind : byte { Hexa = 13 }
+        public class MavType { public Kind aptype { get; set; } = Kind.Hexa; public string FrameString { get; set; } = "Frame: HEXA/X"; }
         public class CsSecret { public float notAllowed = 5; }
 
         [Test]
@@ -688,6 +705,8 @@ namespace MotorGuard.Plugin.Tests
             Assert.AreEqual(99.0, Getters.Number(typeof(CsHidden), "esc3_curr")(new CsHidden()), 1e-6, "most derived member wins");
             Assert.IsTrue(Getters.Number(typeof(CsSetterOnly), "esc4_curr") == null, "no getter: not read");
             Assert.IsTrue(Getters.Object(typeof(Mav), "cs")(new Mav()) is CsProps);
+            Assert.AreEqual(13, Getters.Int(typeof(MavType), "aptype")(new MavType()), "enum value");
+            Assert.AreEqual("Frame: HEXA/X", Getters.Object(typeof(MavType), "FrameString")(new MavType()));
             Assert.IsTrue(Getters.Time(typeof(Mav), "lastvalidpacket") != null);
         }
 
@@ -756,7 +775,7 @@ namespace MotorGuard.Plugin.Tests
             Assert.IsTrue(p.Exit());
             Assert.IsTrue(p.Exit(), "double exit is safe");
             Assert.AreEqual("MotorGuard", p.Name);
-            Assert.AreEqual("1.6.0", p.Version);
+            Assert.AreEqual("1.7.0", p.Version);
         }
     }
 }

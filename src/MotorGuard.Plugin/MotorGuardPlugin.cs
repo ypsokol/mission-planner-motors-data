@@ -147,12 +147,14 @@ namespace MotorGuard.Plugin
                 // after many faults in a row reads slow to 1 Hz (exceptions are expensive) and recover on the first good read.
                 _loopCount++;
                 if (_guard.Consecutive(Sites.Reader) >= BackoffAfterFaults && _loopCount % BackoffDivider != 0) return true;
-                w.PostData(_reader, _engine, false);
+                w.PostData(_reader, _engine);
                 _guard.Ok(Sites.Tick);
             }
             catch (Exception ex)
             {
                 Report(Sites.Tick, "loop", ex);
+                try { _window?.PostFault(); }
+                catch (Exception ex2) { Report(Sites.Tick, "show fault", ex2); }
             }
             return true;
         }

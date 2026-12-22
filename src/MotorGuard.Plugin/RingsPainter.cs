@@ -6,25 +6,26 @@ using static MotorGuard.Plugin.Renderer;
 
 namespace MotorGuard.Plugin
 {
-    /// <summary>The Rings design: four motor rings around a Quad X frame. Moved out of Renderer unchanged.</summary>
+    /// <summary>The Rings design: one ring per motor, placed around the frame by a FrameLayout.</summary>
     internal sealed class RingsPainter : IDisposable
     {
-        // Quad X: index 0..3 = M1..M4. Offsets from the frame centre (x right, y down).
-        private static readonly int[] Dx = { 1, -1, -1, 1 };
-        private static readonly int[] Dy = { -1, 1, -1, 1 };
-        private const float Cx0 = W / 2, Cy0 = Hdr + 84, Arm = 56, ArmY = 41, R = 33;
+        private const float Cx0 = W / 2, Cy0 = Hdr + 84, R = 33;
 
         private readonly Paints _p;
-        private readonly Brush[] _ringGlow = new Brush[4];
+        private readonly FrameLayout _l;
+        private readonly int _n;
+        private readonly Brush[] _ringGlow;
+        private readonly PointF[] _mark = new PointF[3];
         private readonly GraphicsPath _body;
         private readonly PointF[] _nose = new PointF[3];
 
-        public RingsPainter(Paints palette)
+        public RingsPainter(Paints palette, FrameLayout layout)
         {
-            _p = palette;
-            for (int i = 0; i < 4; i++)
+            _p = palette; _l = layout; _n = layout.X.Length;
+            _ringGlow = new Brush[_n];
+            for (int i = 0; i < _n; i++)
             {
-                float cx = Cx0 + Dx[i] * Arm, cy = Cy0 + Dy[i] * ArmY, r = R + 4.5f;
+                float cx = Cx0 + _l.X[i], cy = Cy0 + _l.Y[i], r = R + 4.5f;
                 var p = new GraphicsPath();
                 p.AddEllipse(cx - r, cy - r, 2 * r, 2 * r);
                 var pg = new PathGradientBrush(p)
@@ -54,15 +55,18 @@ namespace MotorGuard.Plugin
         {
             bool grey = v.Dim == Dim.Grey;
             float cFull = CurrentFull(cfg), tFull = TempFull(cfg);
-            for (int i = 0; i < 4; i++) g.DrawLine(_p.HairArm, Cx0, Cy0, Cx0 + Dx[i] * Arm, Cy0 + Dy[i] * 38);
+            var saved = g.Save();
+            g.TranslateTransform(Cx0 * (1 - _l.Scale), _l.CentreY - Cy0 * _l.Scale);
+            g.ScaleTransform(_l.Scale, _l.Scale);
+            for (int i = _l.Coax ? 4 : 0; i < _n; i++) g.DrawLine(_p.HairArm, Cx0, Cy0, Cx0 + _l.X[i], Cy0 + _l.Y[i] * 38 / 41);
             g.FillPath(_p.Surf2, _body);
             g.DrawPath(_p.Hair, _body);
             _nose[0] = new PointF(Cx0, Cy0 - 10); _nose[1] = new PointF(Cx0 - 4, Cy0 - 4); _nose[2] = new PointF(Cx0 + 4, Cy0 - 4);
             g.FillPolygon(_p.T2, _nose);
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < _n; i++)
             {
-                float cx = Cx0 + Dx[i] * Arm, cy = Cy0 + Dy[i] * ArmY;
+                float cx = Cx0 + _l.X[i], cy = Cy0 + _l.Y[i];
                 bool red = (v.AlarmMask & (1 << i)) != 0;
                 if (red)
                 {
@@ -92,7 +96,14 @@ namespace MotorGuard.Plugin
                 var valueFont = c != ViewState.Unknown && c >= 100 ? _p.Value3 : _p.Value;
                 g.DrawString(NumberText.Of(c), valueFont, valueBrush, new RectangleF(cx - 32, cy - 22, 64, 40), _p.Center);
                 g.DrawString(NumberText.Deg(t), _p.Temp, tempBrush, new RectangleF(cx - 30, cy + R - 16, 60, 24), _p.Center);
+                if (_l.Coax)
+                {
+                    float d = i < 4 ? -2.5f : 2.5f;   // up = top motor, down = bottom motor
+                    _mark[0] = new PointF(cx, cy - 18.5f + d); _mark[1] = new PointF(cx - 4, cy - 18.5f - d); _mark[2] = new PointF(cx + 4, cy - 18.5f - d);
+                    g.FillPolygon(grey ? _p.T3 : red ? _p.PinkText : _p.T2, _mark);
+                }
             }
+            g.Restore(saved);
         }
 
         private static void Arc(Graphics g, Pen p, float cx, float cy, float r, float start, float sweep)

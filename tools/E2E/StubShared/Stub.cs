@@ -61,19 +61,41 @@ namespace MissionPlanner
         public float esc2_volt { get { return v2; } set { Driver.Check("esc2_volt"); v2 = value; } }
         public float esc3_volt { get { return v3; } set { Driver.Check("esc3_volt"); v3 = value; } }
         public float esc4_volt { get { return v4; } set { Driver.Check("esc4_volt"); v4 = value; } }
+        private float x5, y5, z5;
+        public float esc5_curr { get { return x5; } set { Driver.Check("esc5_curr"); x5 = value; } }
+        public float esc5_temp { get { return y5; } set { Driver.Check("esc5_temp"); y5 = value; } }
+        public float esc5_volt { get { return z5; } set { Driver.Check("esc5_volt"); z5 = value; } }
+        private float x6, y6, z6;
+        public float esc6_curr { get { return x6; } set { Driver.Check("esc6_curr"); x6 = value; } }
+        public float esc6_temp { get { return y6; } set { Driver.Check("esc6_temp"); y6 = value; } }
+        public float esc6_volt { get { return z6; } set { Driver.Check("esc6_volt"); z6 = value; } }
+        private float x7, y7, z7;
+        public float esc7_curr { get { return x7; } set { Driver.Check("esc7_curr"); x7 = value; } }
+        public float esc7_temp { get { return y7; } set { Driver.Check("esc7_temp"); y7 = value; } }
+        public float esc7_volt { get { return z7; } set { Driver.Check("esc7_volt"); z7 = value; } }
+        private float x8, y8, z8;
+        public float esc8_curr { get { return x8; } set { Driver.Check("esc8_curr"); x8 = value; } }
+        public float esc8_temp { get { return y8; } set { Driver.Check("esc8_temp"); y8 = value; } }
+        public float esc8_volt { get { return z8; } set { Driver.Check("esc8_volt"); z8 = value; } }
         public float esc1_rpm { get { Driver.Violation("rpm read"); return 0; } }
 #else
-        public double esc1_curr, esc2_curr, esc3_curr, esc4_curr, esc5_curr, esc6_curr;
-        public double esc1_temp, esc2_temp, esc3_temp, esc4_temp, esc5_temp, esc6_temp;
-        public double esc1_volt, esc2_volt, esc3_volt, esc4_volt;
+        public double esc1_curr, esc2_curr, esc3_curr, esc4_curr, esc5_curr, esc6_curr, esc7_curr, esc8_curr;
+        public double esc1_temp, esc2_temp, esc3_temp, esc4_temp, esc5_temp, esc6_temp, esc7_temp, esc8_temp;
+        public double esc1_volt, esc2_volt, esc3_volt, esc4_volt, esc5_volt, esc6_volt, esc7_volt, esc8_volt;
         public bool armed;
 #endif
         public float alt { get { Driver.Violation("alt read"); return 0; } }
         public event EventHandler Changed { add { Driver.Violation("event subscribe"); } remove { Driver.Violation("event unsubscribe"); } }
     }
 
+    public enum MAV_TYPE : byte { GENERIC = 0, QUADROTOR = 2, HEXAROTOR = 13, OCTOROTOR = 14 }
+
     public class MAVState
     {
+        // Real Mission Planner: both are set from packets (heartbeat, status text)
+        private MAV_TYPE _aptype; private string _frame = "";
+        public MAV_TYPE aptype { get { return _aptype; } set { Driver.Check("aptype"); _aptype = value; } }
+        public string FrameString { get { return _frame; } set { Driver.Check("FrameString"); _frame = value; } }
 #if SHAPE_RELEASE
         public CurrentState cs = new CurrentState();
         // Real Mission Planner: MAVlist[sysid, compid].lastvalidpacket = DateTime.UtcNow
@@ -150,9 +172,9 @@ namespace MissionPlanner.TestSupport
             {
                 var cs = Cs();
 #if SHAPE_RELEASE
-                switch (i) { case 0: cs.esc1_curr = curr; cs.esc1_temp = temp; break; case 1: cs.esc2_curr = curr; cs.esc2_temp = temp; break; case 2: cs.esc3_curr = curr; cs.esc3_temp = temp; break; case 3: cs.esc4_curr = curr; cs.esc4_temp = temp; break; }
+                switch (i) { case 0: cs.esc1_curr = curr; cs.esc1_temp = temp; break; case 1: cs.esc2_curr = curr; cs.esc2_temp = temp; break; case 2: cs.esc3_curr = curr; cs.esc3_temp = temp; break; case 3: cs.esc4_curr = curr; cs.esc4_temp = temp; break; case 4: cs.esc5_curr = curr; cs.esc5_temp = temp; break; case 5: cs.esc6_curr = curr; cs.esc6_temp = temp; break; case 6: cs.esc7_curr = curr; cs.esc7_temp = temp; break; case 7: cs.esc8_curr = curr; cs.esc8_temp = temp; break; }
 #else
-                switch (i) { case 0: cs.esc1_curr = curr; cs.esc1_temp = temp; break; case 1: cs.esc2_curr = curr; cs.esc2_temp = temp; break; case 2: cs.esc3_curr = curr; cs.esc3_temp = temp; break; case 3: cs.esc4_curr = curr; cs.esc4_temp = temp; break; }
+                switch (i) { case 0: cs.esc1_curr = curr; cs.esc1_temp = temp; break; case 1: cs.esc2_curr = curr; cs.esc2_temp = temp; break; case 2: cs.esc3_curr = curr; cs.esc3_temp = temp; break; case 3: cs.esc4_curr = curr; cs.esc4_temp = temp; break; case 4: cs.esc5_curr = curr; cs.esc5_temp = temp; break; case 5: cs.esc6_curr = curr; cs.esc6_temp = temp; break; case 6: cs.esc7_curr = curr; cs.esc7_temp = temp; break; case 7: cs.esc8_curr = curr; cs.esc8_temp = temp; break; }
 #endif
             }
             finally { Writing = false; }
@@ -163,6 +185,15 @@ namespace MissionPlanner.TestSupport
             Writing = true;
             try { var cs = Cs(); cs.esc1_volt = v; cs.esc2_volt = v; cs.esc3_volt = v; cs.esc4_volt = v; }
             finally { Writing = false; }
+        }
+
+        /// <summary>Vehicle type from the heartbeat (2 quad, 13 hexa, 14 octo) and ArduPilot's frame text.</summary>
+        public static void Vehicle(int type, string frame)
+        {
+            bool n = NullCs, t = ThrowInCs; NullCs = false; ThrowInCs = false;
+            Writing = true;
+            try { var m = MainV2.comPort.MAV; m.aptype = (MAV_TYPE)type; m.FrameString = frame; }
+            finally { Writing = false; NullCs = n; ThrowInCs = t; }
         }
 
         public static void Armed(bool a) { Writing = true; try { Cs().armed = a; } finally { Writing = false; } }

@@ -10,30 +10,37 @@ namespace MotorGuard.Core
     public enum AlarmKind { Overload = 0, ThrustLoss = 1, Overheat = 2 }
 
     /// <summary>
-    /// All motor logic for four motors (ArduPilot Quad X numbering M1..M4).
+    /// All motor logic for 4, 6 or 8 motors (index 0 = M1; the frame type decides how many are used).
     /// Feed raw inputs with SetLink/SetArmed/SetMotor, then call Update.
     /// No debounce, no smoothing, no timers: every alarm follows the latest sample directly.
     /// No allocations after construction; never throws on any numeric input.
     /// </summary>
     public sealed class MotorEngine
     {
-        public const int MotorCount = 4;
+        public const int MaxMotors = 8;
         public const float CurrentMin = -5f, CurrentMax = 1000f;
-        public const float TempMin = -60f, TempMax = 250f;
+        public const float TempMin = -60f, TempMax = 215f;
 
         private Config _cfg;
-        private readonly float[] _curr = new float[MotorCount];
-        private readonly float[] _temp = new float[MotorCount];
-        private readonly float[] _peak = new float[MotorCount];
-        private readonly bool[] _alarm = new bool[MotorCount * 3];
+        private readonly float[] _curr = new float[MaxMotors];
+        private readonly float[] _temp = new float[MaxMotors];
+        private readonly float[] _peak = new float[MaxMotors];
+        private readonly bool[] _alarm = new bool[MaxMotors * 3];
         private bool _inConnected;
         private double _inPacketAge = double.NaN;
+        private int _inType;
+        private string _inFrameText;
         private bool _inArmedKnown, _inArmed, _prevArmed;
 
         public MotorEngine(Config cfg)
         {
             SetConfig(cfg);
-            for (int i = 0; i < MotorCount; i++) { _curr[i] = float.NaN; _temp[i] = float.NaN; _peak[i] = float.NaN; }
+            for (int i = 0; i < MaxMotors; i++)
+            {
+                _curr[i] = _temp[i] = _peak[i] = float.NaN;
+                _pendingCurr[i] = _pendingTemp[i] = _pendingVolt[i] = float.NaN;
+            }
+            Frame = FrameKind.QuadX;
             Link = LinkState.NoLink;
             Message = MessageKind.NoLink;
         }
@@ -54,19 +61,28 @@ namespace MotorGuard.Core
 
         public void SetArmed(bool known, bool armed) { _inArmedKnown = known; _inArmed = armed; }
 
+        /// <summary>Vehicle type (MAV_TYPE) and frame text as Mission Planner holds them; used only by the Auto frame.</summary>
+        public void SetVehicle(int type, string frameText) { _inType = type; _inFrameText = frameText; }
+
+        /// <summary>Applies the pilot's frame setting; Auto decides from the last SetVehicle. Call before Update.</summary>
+        public void SelectFrame(FrameKind setting)
+        {
+            Frame = setting == FrameKind.Auto ? Frames.Auto(_inType, _inFrameText, Frame) : setting;
+        }
+
         /// <summary>Stores the latest sample. Invalid numbers are kept as "unknown".
         /// Voltage is used only to tell "ESC telemetry present" (idle current is 0, some ESCs report no temperature).</summary>
         public void SetMotor(int index, float current, float temperature, float voltage = float.NaN)
         {
-            if ((uint)index >= MotorCount) return;
+            if ((uint)index >= MaxMotors) return;
             _pendingCurr[index] = SanitizeCurrent(current);
             _pendingTemp[index] = SanitizeTemp(temperature);
             _pendingVolt[index] = float.IsNaN(voltage) || float.IsInfinity(voltage) || voltage <= 0f || voltage > 200f ? float.NaN : voltage;
         }
 
-        private readonly float[] _pendingCurr = { float.NaN, float.NaN, float.NaN, float.NaN };
-        private readonly float[] _pendingTemp = { float.NaN, float.NaN, float.NaN, float.NaN };
-        private readonly float[] _pendingVolt = { float.NaN, float.NaN, float.NaN, float.NaN };
+        private readonly float[] _pendingCurr = new float[MaxMotors];
+        private readonly float[] _pendingTemp = new float[MaxMotors];
+        private readonly float[] _pendingVolt = new float[MaxMotors];
 
         /// <summary>
         /// Age of the last packet. Mission Planner stores it as DateTime.UtcNow (Kind = Utc); older builds or forks may
@@ -89,8 +105,13 @@ namespace MotorGuard.Core
             return v < 0 ? 0 : v;
         }
 
+        /// <summary>
+        /// ArduPilot sends the ESC temperature as one unsigned byte, so -10 °C arrives as 246. 216-255 is read as
+        /// -40 to -1 °C: no working ESC is that hot, and anything really overheated alarms long before.
+        /// </summary>
         public static float SanitizeTemp(float v)
         {
+            if (v > TempMax && v <= 255f) v -= 256f;
             if (float.IsNaN(v) || float.IsInfinity(v) || v < TempMin || v > TempMax) return float.NaN;
             return v;
         }
@@ -98,16 +119,19 @@ namespace MotorGuard.Core
         // ---------- outputs ----------
         public LinkState Link { get; private set; }
         public MessageKind Message { get; private set; }
-        public float Current(int i) { return (uint)i < MotorCount ? _curr[i] : float.NaN; }
-        public float Temp(int i) { return (uint)i < MotorCount ? _temp[i] : float.NaN; }
-        public float Peak(int i) { return (uint)i < MotorCount ? _peak[i] : float.NaN; }
+        /// <summary>Frame in use (never Auto). Only its motors are evaluated.</summary>
+        public FrameKind Frame { get; private set; }
+        public int Count { get { return Frames.Count(Frame); } }
+        public float Current(int i) { return (uint)i < MaxMotors ? _curr[i] : float.NaN; }
+        public float Temp(int i) { return (uint)i < MaxMotors ? _temp[i] : float.NaN; }
+        public float Peak(int i) { return (uint)i < MaxMotors ? _peak[i] : float.NaN; }
         public bool AlarmActive(int motor, AlarmKind kind)
         {
-            return (uint)motor < MotorCount && _alarm[motor * 3 + (int)kind];
+            return (uint)motor < MaxMotors && _alarm[motor * 3 + (int)kind];
         }
         public bool MotorAlarm(int i)
         {
-            if ((uint)i >= MotorCount) return false;
+            if ((uint)i >= MaxMotors) return false;
             int b = i * 3;
             return _alarm[b] || _alarm[b + 1] || _alarm[b + 2];
         }
@@ -116,7 +140,7 @@ namespace MotorGuard.Core
             get
             {
                 int m = 0;
-                for (int i = 0; i < MotorCount; i++) if (MotorAlarm(i)) m |= 1 << i;
+                for (int i = 0; i < MaxMotors; i++) if (MotorAlarm(i)) m |= 1 << i;
                 return m;
             }
         }
@@ -143,12 +167,13 @@ namespace MotorGuard.Core
 
             if (_inArmedKnown)
             {
-                if (_inArmed && !_prevArmed) for (int i = 0; i < MotorCount; i++) _peak[i] = float.NaN; // new flight
+                if (_inArmed && !_prevArmed) for (int i = 0; i < MaxMotors; i++) _peak[i] = float.NaN; // new flight
                 _prevArmed = _inArmed;
             }
 
+            Array.Clear(_alarm, 0, _alarm.Length);   // motors the frame does not have never alarm
             bool loss = false, heat = false, over = false, anyEsc = false;
-            for (int i = 0; i < MotorCount; i++)
+            for (int i = 0; i < Count; i++)
             {
                 float c = _pendingCurr[i], t = _pendingTemp[i];
                 _curr[i] = c; _temp[i] = t;

@@ -1,6 +1,6 @@
 // E2E host. Usage:
 //   E2EHost.exe e2e   <MotorGuard.dll>
-//   E2EHost.exe bench <MotorGuard.dll> <seconds> <window 0|1>
+//   E2EHost.exe bench <MotorGuard.dll> <seconds> <window 0|1> [look] [motors 4|8]
 // The MissionPlanner.dll next to this exe decides which Mission Planner shape is tested.
 using System;
 using System.Diagnostics;
@@ -24,7 +24,7 @@ internal static class Program
         {
             if (args.Length >= 2 && args[0] == "e2e") return E2E(args[1]);
             if (args.Length >= 3 && args[0] == "soak") return Soak(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
-            if (args.Length >= 4 && args[0] == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3] == "1", args.Length >= 5 ? args[4] : "solid");
+            if (args.Length >= 4 && args[0] == "bench") return Bench(args[1], double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3] == "1", args.Length >= 5 ? args[4] : "solid", args.Length >= 6 ? int.Parse(args[5]) : 4);
             Console.WriteLine("usage: e2e <dll> | bench <dll> <seconds> <window 0|1>");
             return 2;
         }
@@ -69,6 +69,7 @@ internal static class Program
     }
 
     private static string Message() { var e = Internal(_plugin, "Engine"); return e == null ? "?" : Internal(e, "Message").ToString(); }
+    private static string Frame() { var e = Internal(_plugin, "Engine"); return e == null ? "?" : Internal(e, "Frame").ToString(); }
     private static int Mask() { var e = Internal(_plugin, "Engine"); return e == null ? -1 : (int)Internal(e, "AlarmMask"); }
 
     private static bool WaitFor(Func<bool> cond, int ms = 2000)
@@ -155,7 +156,8 @@ internal static class Program
                 else item.PerformClick();
             }
             else if (r < 17 && window != null && window.Visible) { looks++; Look(window, new[] { "solid", "bg40", "transparent" }[rnd.Next(3)]); }
-            for (int i = 0; i < 4; i++)
+            if (r == 20) { int k = rnd.Next(4); Driver.Vehicle(new[] { 0, 2, 13, 14 }[k], rnd.Next(2) == 0 ? "Frame: OCTAQUAD/X" : "Frame: OCTA/X"); }
+            for (int i = 0; i < 8; i++)
                 Driver.Esc(i, rnd.Next(8) == 0 ? garbage[rnd.Next(garbage.Length)] : (float)(rnd.NextDouble() * 140),
                               rnd.Next(8) == 0 ? garbage[rnd.Next(garbage.Length)] : (float)(rnd.NextDouble() * 120));
             Driver.Volt(rnd.Next(10) == 0 ? 0 : 16.4f);
@@ -163,6 +165,7 @@ internal static class Program
         }
         // settle into a known good state: the plugin must recover fully
         Driver.NullCs = false; Driver.ThrowInCs = false; Driver.Connect(true); Driver.PacketAge(0.05);
+        Driver.Vehicle(2, "Frame: QUAD/X");   // ESC 5-8 keep garbage: a quad must ignore it
         if (!window.Visible) item.PerformClick();
         for (int i = 0; i < 4; i++) Driver.Esc(i, 40, 50);
         Check(WaitFor(() => Message() == "None" && Mask() == 0, 3000), "soak: recovers to normal after chaos (" + Message() + ")");
@@ -193,6 +196,13 @@ internal static class Program
     private static Form BackdropOf(Form window)
     {
         return window.GetType().GetProperty("BackdropForTest", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window, null) as Form;
+    }
+
+    private static bool ShowsFault(Form window)
+    {
+        window.Refresh();   // paint now: _paint is the state on screen
+        var paint = window.GetType().GetField("_paint", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
+        return (bool)paint.GetType().GetField("Fault").GetValue(paint);
     }
 
     private static void AllEsc(float c, float t) { for (int i = 0; i < 4; i++) Driver.Esc(i, c, t); }
@@ -293,6 +303,33 @@ internal static class Program
         AllEsc(45, 50);
         Check(WaitFor(() => Message() == "None"), "normal again");
 
+        // an internal fault must be visible, not look like a normal flight
+        var engine = Internal(_plugin, "Engine");
+        var peak = engine.GetType().GetField("_peak", BindingFlags.NonPublic | BindingFlags.Instance);
+        var goodPeak = peak.GetValue(engine);
+        peak.SetValue(engine, null);
+        Check(WaitFor(() => ShowsFault(window)), "internal fault -> the window shows 'Plugin error'");
+        peak.SetValue(engine, goodPeak);
+        Check(WaitFor(() => !ShowsFault(window) && Message() == "None"), "and recovers with the next good update (" + Message() + ")");
+
+        // vehicle type -> frame, window height and which motors count
+        Driver.Esc(5, 105, 50);
+        Thread.Sleep(300);
+        Check(Frame() == "QuadX" && Message() == "None", "quad ignores ESC 6 data (" + Frame() + ", " + Message() + ")");
+        int quadHeight = window.Height;
+        Driver.Vehicle(13, "Frame: HEXA/X");
+        Check(WaitFor(() => Frame() == "HexaX" && Mask() == 32 && Message() == "Overload"), "hexa connected -> 6 motors, M6 105 A is reported (" + Frame() + ", mask " + Mask() + ")");
+        Check(WaitFor(() => window.Height > quadHeight), "window grows for the hexa (" + window.Height + ")");
+        Driver.Vehicle(14, "Frame: OCTAQUAD/X"); Driver.Esc(5, 45, 50); Driver.Esc(7, 45, 104);
+        Check(WaitFor(() => Frame() == "X8" && Mask() == 128 && Message() == "Overheat"), "X8 connected -> 8 motors, M8 104 C is reported (" + Frame() + ", mask " + Mask() + ")");
+        Driver.Vehicle(14, "EKF origin frame set");
+        Thread.Sleep(300);
+        Check(Frame() == "X8", "an unrelated frame message keeps X8 (" + Frame() + ")");
+        Driver.Vehicle(14, "Frame: OCTA/X");
+        Check(WaitFor(() => Frame() == "OctoX"), "flat octo -> Octo X");
+        Driver.Vehicle(2, "Frame: QUAD/X");
+        Check(WaitFor(() => Frame() == "QuadX" && Message() == "None" && window.Height == quadHeight), "back to a quad: 4 motors, old size, no alarm (" + Frame() + ", " + Message() + ")");
+
         // close button hides; reading stops
         window.GetType().GetMethod("PressButton", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
             .Invoke(window, new object[] { Enum.Parse(window.GetType().Assembly.GetType("MotorGuard.Plugin.HeaderButton"), "Close") });
@@ -342,13 +379,14 @@ internal static class Program
         return _fails == 0 ? 0 : 1;
     }
 
-    private static int Bench(string dll, double seconds, bool window, string look)
+    private static int Bench(string dll, double seconds, bool window, string look, int motors)
     {
         var host = Driver.NewHost();
         var handle = host.FDMenuMap.Handle;
         _plugin = Load(dll);
         Driver.SetHost(_plugin, host);
         _plugin.Init(); _plugin.Loaded();
+        Driver.Vehicle(motors == 8 ? 14 : 2, motors == 8 ? "Frame: OCTA/X" : "Frame: QUAD/X");
         Driver.Connect(true); Driver.PacketAge(0.1); Driver.Armed(true);
         if (window)
         {
@@ -368,7 +406,7 @@ internal static class Program
             int k = 0;
             while (_runLoop)
             {
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < motors; i++)
                 {
                     double ph = k * 0.07 + i;
                     Driver.Esc(i, (float)(80 + 50 * Math.Sin(ph)), (float)(85 + 20 * Math.Cos(ph)));
@@ -384,9 +422,9 @@ internal static class Program
         proc.Refresh();
         double cpu = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / sw.Elapsed.TotalMilliseconds * 100.0;
         Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-            "BENCH window={0} look={9} seconds={1:0} cpu={2:0.00}% gen0={3} gen1={4} gen2={5} loop_avg={6:0.000}ms loop_max={7:0.00}ms violations={8}",
+            "BENCH motors={10} window={0} look={9} seconds={1:0} cpu={2:0.00}% gen0={3} gen1={4} gen2={5} loop_avg={6:0.000}ms loop_max={7:0.00}ms violations={8}",
             window ? 1 : 0, sw.Elapsed.TotalSeconds, cpu, GC.CollectionCount(0) - g0, GC.CollectionCount(1) - g1, GC.CollectionCount(2) - g2,
-            LoopAvgMs(), LoopMaxMs(), Driver.Violations, window ? look : "-"));
+            LoopAvgMs(), LoopMaxMs(), Driver.Violations, window ? look : "-", motors));
         _plugin.Exit();
         WaitFor(() => false, 200);
         return Driver.Violations == 0 ? 0 : 1;

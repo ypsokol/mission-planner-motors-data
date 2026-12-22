@@ -29,13 +29,15 @@ namespace MotorGuard.Plugin
 
         private readonly ContextMenuStrip _menu = new ContextMenuStrip();
         private readonly List<ToolStripMenuItem> _handled = new List<ToolStripMenuItem>();   // items with our click handler
-        private readonly ToolStripMenuItem _miRings, _miTapes, _miTheme, _miBg, _miTransparent, _miRounded, _miPin, _miSize, _miClose;
+        private readonly ToolStripMenuItem _miRings, _miTapes, _miMotors, _miTheme, _miBg, _miTransparent, _miRounded, _miPin, _miSize, _miClose;
         private readonly ToolStripMenuItem[] _miThemes = new ToolStripMenuItem[Palettes.All.Length];
+        private readonly ToolStripMenuItem[] _miFrames = new ToolStripMenuItem[Frames.Names.Length];   // index = FrameKind
         private readonly ToolStripMenuItem[] _miScales = new ToolStripMenuItem[4];
         private readonly ToolStripMenuItem[] _miBgLevels = new ToolStripMenuItem[5];
         private readonly Backdrop _backdrop;
 
         private float _scale = 1f;
+        private FrameKind _frame = FrameKind.QuadX;   // frame the window is sized for (UI thread)
         private HeaderButton _hover = HeaderButton.None, _pressed = HeaderButton.None;
         private bool _dragging;
         private Point _dragOffset;
@@ -48,6 +50,8 @@ namespace MotorGuard.Plugin
             _refresh = OnRefresh;
             _renderer = new Renderer(Palettes.Find(_cfg.Theme));   // saved theme, before the first paint
 
+            if (_cfg.Frame != FrameKind.Auto) _frame = _pending.Frame = _cfg.Frame;   // right size from the start
+
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             TopMost = _cfg.Pinned;
@@ -56,6 +60,12 @@ namespace MotorGuard.Plugin
             // keeps menus alive, and a live handler would keep this whole window alive with it).
             _miRings = Item("Rings");
             _miTapes = Item("Tapes");
+            _miMotors = new ToolStripMenuItem("Motors");
+            for (int i = 0; i < _miFrames.Length; i++)
+            {
+                _miFrames[i] = Item(Frames.Names[i]);
+                _miMotors.DropDownItems.Add(_miFrames[i]);
+            }
             _miTheme = new ToolStripMenuItem("Theme");
             for (int i = 0; i < Palettes.All.Length; i++)
             {
@@ -78,7 +88,7 @@ namespace MotorGuard.Plugin
                 _miScales[i] = Item(Config.AllowedScales[i] + "%", Config.AllowedScales[i]);
                 _miSize.DropDownItems.Add(_miScales[i]);
             }
-            _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, new ToolStripSeparator(), _miTheme, _miBg, _miTransparent, _miRounded, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
+            _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, _miMotors, new ToolStripSeparator(), _miTheme, _miBg, _miTransparent, _miRounded, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
             ContextMenuStrip = _menu;   // right click; the ••• button opens the same menu
 
             _backdrop = new Backdrop(this, Guard) { TopMost = _cfg.Pinned, ContextMenuStrip = _menu };
@@ -154,12 +164,18 @@ namespace MotorGuard.Plugin
 
         private Point PickLocation(Point cursor)
         {
-            var size = Size;
             Point p = _cfg.WindowX != Config.NoPosition ? new Point(_cfg.WindowX, _cfg.WindowY) : new Point(cursor.X + 12, cursor.Y + 12);
+            return OnScreen(p, new Point(cursor.X + 12, cursor.Y + 12));
+        }
+
+        /// <summary>Moves a window position fully onto its screen; fallback is used when it is on no screen at all.</summary>
+        private Point OnScreen(Point p, Point fallback)
+        {
+            var size = Size;
             Rectangle area;
             try { area = Screen.FromPoint(new Point(p.X + size.Width / 2, p.Y + size.Height / 2)).WorkingArea; }
             catch { area = new Rectangle(0, 0, 1024, 768); }
-            if (!area.IntersectsWith(new Rectangle(p, size))) p = new Point(cursor.X + 12, cursor.Y + 12);
+            if (!area.IntersectsWith(new Rectangle(p, size))) p = fallback;
             int x = Math.Max(area.Left, Math.Min(p.X, area.Right - size.Width));
             int y = Math.Max(area.Top, Math.Min(p.Y, area.Bottom - size.Height));
             return new Point(x, y);
@@ -169,10 +185,19 @@ namespace MotorGuard.Plugin
         {
             float dpi = ReadDpi();
             _scale = _cfg.ScalePercent / 100f * dpi / 96f;
-            ClientSize = new Size((int)Math.Ceiling(Renderer.W * _scale), (int)Math.Ceiling(Renderer.H * _scale));
+            ClientSize = new Size((int)Math.Ceiling(Renderer.W * _scale), (int)Math.Ceiling(Renderer.HeightOf(_cfg.Design, _frame) * _scale));
             if (_backdrop != null && !_backdrop.IsDisposed) _backdrop.ClientSize = ClientSize;
             ApplyShape();
             Invalidate();
+        }
+
+        /// <summary>The frame, design or size changed, and with it the height. A window that grew is moved back onto the screen,
+        /// so the red notification at its bottom is never cut off.</summary>
+        private void FitContent()
+        {
+            var old = ClientSize;
+            ApplyScale();
+            if (Visible && ClientSize != old) Location = OnScreen(Location, Location);
         }
 
         /// <summary>Rounded corners on: a window region. Off: no region (square). Interface window and backdrop alike.</summary>
@@ -189,7 +214,7 @@ namespace MotorGuard.Plugin
         private void SetShape(Form f)
         {
             var old = f.Region;
-            if (_cfg.Rounded) using (var shape = Renderer.WindowShape(_scale)) f.Region = new Region(shape);
+            if (_cfg.Rounded) using (var shape = Renderer.WindowShape(_scale, Renderer.HeightOf(_cfg.Design, _frame))) f.Region = new Region(shape);
             else f.Region = null;
             old?.Dispose();
         }
@@ -213,19 +238,31 @@ namespace MotorGuard.Plugin
         }
 
         // ---------------- data (called from the plugin thread) ----------------
-        /// <summary>Called by Plugin.Loop on Mission Planner's plugin thread. Never throws.</summary>
-        public void PostData(MpReader reader, MotorEngine engine, bool fault)
+        /// <summary>Called by Plugin.Loop on Mission Planner's plugin thread.</summary>
+        public void PostData(MpReader reader, MotorEngine engine)
         {
             if (!_visible || IsDisposed) return;
             // Mission Planner getters run outside the lock, so a slow one never stalls the paint on the UI thread.
-            if (!fault)
-            {
-                reader.Read(engine, Clock.Seconds);
-                engine.Update();
-            }
+            reader.Read(engine, Clock.Seconds);
+            engine.SelectFrame(_cfg.Frame);   // a menu choice takes effect here, on the next tick
+            engine.Update();
+            lock (_sync) _pending.From(engine);
+            Publish();
+        }
+
+        /// <summary>An update failed: show "Plugin error" until the next good PostData, so old values never look live.</summary>
+        public void PostFault()
+        {
+            if (!_visible || IsDisposed) return;
+            lock (_sync) _pending.SetFault();
+            Publish();
+        }
+
+        /// <summary>Hands _pending to the UI thread when something visible changed.</summary>
+        private void Publish()
+        {
             lock (_sync)
             {
-                _pending.From(engine, fault);
                 if (!_pending.DataDiffers(_posted)) return;   // nothing visible changed: no UI work, no allocation
                 _posted.CopyFrom(_pending);
             }
@@ -242,7 +279,10 @@ namespace MotorGuard.Plugin
             {
                 Interlocked.Exchange(ref _refreshQueued, 0);
                 bool differs;
-                lock (_sync) differs = _pending.DataDiffers(_paint);
+                FrameKind frame;
+                lock (_sync) { differs = _pending.DataDiffers(_paint); frame = _pending.Frame; }
+                // compared with the window size, not the last paint: a paint may already have used the new frame
+                if (frame != _frame) { _frame = frame; FitContent(); }
                 if (differs) Invalidate();
             }
             catch (Exception ex) { Guard.Report(Sites.Tick, "refresh", ex); }
@@ -272,7 +312,8 @@ namespace MotorGuard.Plugin
         /// <summary>Test hook: sets the displayed state directly from an engine.</summary>
         internal void InjectState(MotorEngine engine, bool fault)
         {
-            lock (_sync) _pending.From(engine, fault);
+            lock (_sync) { _pending.From(engine); if (fault) _pending.SetFault(); }
+            if (engine.Frame != _frame) { _frame = engine.Frame; FitContent(); }
         }
 
         internal HeaderButton HoverForTest { set { _hover = value; } }
@@ -306,6 +347,7 @@ namespace MotorGuard.Plugin
 
         internal override void HandleMouseMove(MouseEventArgs e)
         {
+            if (_dragging && e.Button != MouseButtons.Left) EndDrag();   // released where we could not see it (menu, screen lock)
             if (_dragging)
             {
                 var c = Cursor.Position;
@@ -368,8 +410,16 @@ namespace MotorGuard.Plugin
         {
             if (_cfg.Design == d) return;
             _cfg.Design = d;
+            FitContent();
             Commit();
-            Invalidate();
+        }
+
+        /// <summary>Motors menu: a fixed frame, or Auto (from the vehicle type).</summary>
+        public void SetFrame(FrameKind f)
+        {
+            if (_cfg.Frame == f) return;
+            _cfg.Frame = f;
+            Commit();
         }
 
         /// <summary>Background plate opacity (interface stays 100 %). Picking a level leaves the transparent design.</summary>
@@ -421,7 +471,7 @@ namespace MotorGuard.Plugin
         {
             if (Array.IndexOf(Config.AllowedScales, percent) < 0 || percent == _cfg.ScalePercent) return;
             _cfg.ScalePercent = percent;
-            ApplyScale();
+            FitContent();
             Commit();
         }
 
@@ -454,6 +504,7 @@ namespace MotorGuard.Plugin
             _miPin.Checked = _cfg.Pinned;
             _miTransparent.Checked = _cfg.Transparent;
             _miRounded.Checked = _cfg.Rounded;
+            for (int i = 0; i < _miFrames.Length; i++) _miFrames[i].Checked = i == (int)_cfg.Frame;
             for (int i = 0; i < _miThemes.Length; i++) _miThemes[i].Checked = ReferenceEquals(Palettes.All[i], _renderer.Theme);
             for (int i = 0; i < _miBgLevels.Length; i++) _miBgLevels[i].Checked = !_cfg.Transparent && Config.AllowedBgOpacity[i] == _cfg.BgOpacity;
             for (int i = 0; i < _miScales.Length; i++) _miScales[i].Checked = Config.AllowedScales[i] == _cfg.ScalePercent;
@@ -489,6 +540,7 @@ namespace MotorGuard.Plugin
                 else if (sender == _miClose) CloseWindow();
                 else if (sender == _miTransparent) ToggleTransparent();
                 else if (sender == _miRounded) ToggleRounded();
+                else if (Array.IndexOf(_miFrames, sender) >= 0) SetFrame((FrameKind)Array.IndexOf(_miFrames, sender));
                 else if (Array.IndexOf(_miThemes, sender) >= 0) SetTheme(Palettes.All[Array.IndexOf(_miThemes, sender)]);
                 else if (Array.IndexOf(_miBgLevels, sender) >= 0) SetBgOpacity(Config.AllowedBgOpacity[Array.IndexOf(_miBgLevels, sender)]);
                 else if ((sender as ToolStripItem)?.Tag is int pct) SetScale(pct);
@@ -506,6 +558,7 @@ namespace MotorGuard.Plugin
                     // Break every path from static WinForms tables (ToolStripManager) back to this window.
                     ContextMenuStrip = null;
                     foreach (var item in _handled) item.Click -= OnMenuItem;
+                    _miMotors.DropDownItems.Clear();
                     _miTheme.DropDownItems.Clear();
                     _miBg.DropDownItems.Clear();
                     _miSize.DropDownItems.Clear();
