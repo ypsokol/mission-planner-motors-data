@@ -1,4 +1,4 @@
-# MotorGuard 1.7.0 — Mission Planner plugin
+# MotorGuard 1.8.0 — Mission Planner plugin
 
 Shows load (A) and temperature (°C) of every motor of a 4, 6 or 8 motor copter, with one red notification when something is wrong.
 
@@ -16,11 +16,17 @@ Shows load (A) and temperature (°C) of every motor of a 4, 6 or 8 motor copter,
 - **Close:** ✕ in the window header (the window is hidden; reopen it from the map menu).
 - **Remembers open state:** if the window was open when Mission Planner closed, it opens again by itself at the next start, at the same place. If you closed it with ✕ (or Close in the menu), it stays closed until you choose it from the map menu.
 - **Pin:** the pin button keeps the window on top (green = pinned).
-- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Motors, Theme, Background, Transparent design, Rounded corners, Pin on top, Size (75–200 %), Close.
+- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Motors, Copter, Theme, Background, Transparent design, Rounded corners, Pin on top, Size (75–200 %), Close.
 - **Motors:** which frame the Rings design shows. The choice is remembered.
   - **Auto (from vehicle)**, the default: follows the vehicle Mission Planner is connected to.
   - **4 - Quad X**, **6 - Hexa X**, **8 - Octo X** (eight arms), **8 - X8 coaxial** (four arms, two motors each): always this frame.
   - With 6 or 8 motors the window keeps its width; the rings get smaller and the height changes.
+- **Copter:** a saved profile for each copter: name, motors and the three alarm limits. The menu shows the active one with its numbers, for example `Copter: Hexa 10  (60 / 72 A, 90 °C)`.
+  - **Pick a copter** in the submenu: its limits and motors work at once and are remembered. The plugin does **not** recognise the copter by itself: switch it when you change copters.
+  - **Edit…** changes the active copter, **New…** adds one (up to 20). Delete asks for a second press; the last copter cannot be deleted. The Motors menu also changes the active copter.
+  - Allowed: Перегрузка 5–500 A, Потеря тяги 5–600 A and higher than Перегрузка, Перегрев 20–200 °C; a name of 1–24 characters without `|` and `#`. A wrong value is refused with a message, and the old limits stay active.
+  - The edit window takes the keyboard while it is open, so edit on the ground. Mission Planner keeps working behind it.
+  - Theme, size, background and position are common to all copters.
 - **Theme** (Classic · Improved · Graphite · Night ops · High contrast · Ocean · Warm sand): the colours of the window. Classic is the look before 1.5.0 and stays the default. Green / yellow / red still only mean a value's status in every theme.
 - **Rounded corners** (on/off): off gives a square window. Works with every look and size.
 - **Background** (100 % solid · 80 · 60 · 40 · 20 %): fades only the dark plate behind the gauges. Rings, numbers, buttons and the notification stay 100 % solid.
@@ -44,6 +50,8 @@ In the Rings design each ring sits where its motor is on the frame (nose triangl
 
 ## Notifications (one at a time, red)
 
+The limits belong to the active copter (menu **Copter**). These are the defaults:
+
 | Condition (any motor)   | Text            |
 |-------------------------|-----------------|
 | load > 120 A            | **Потеря тяги** |
@@ -56,7 +64,7 @@ There is no delay and no smoothing: an alarm appears on the first sample above t
 
 Link dot (left of the header): green = data arrives, yellow = no packet for 5 s, or **No ESC data** (no ESC current, temperature or voltage at all — the ESCs send no telemetry; check ESC telemetry setup), red = no connection (port closed or no vehicle data), or a plugin error (with the text "Plugin error, see log"). Without a link the last values stay, greyed. Only the three red alarms get a text strip.
 
-Colours on the gauges: green below 75 % of the limit, amber from 75 %, red above the limit. The white tick is the 100 A limit; the small marker is the highest load since arming.
+Colours on the gauges: green below 75 % of the limit, amber from 75 %, red above the limit. The white tick is the Перегрузка limit; the small marker is the highest load since arming.
 
 ## Settings file
 
@@ -66,6 +74,7 @@ Colours on the gauges: green below 75 % of the limit, amber from 75 %, red above
 visible=1          # window was open at last exit (written by the plugin)
 bg_opacity=100     # 100, 80, 60, 40, 20
 transparent=0
+profile=Default    # name of the active copter; frame and the three limits below are its values
 frame=auto         # auto, quad_x, hexa_x, octo_x, x8
 theme=Classic      # Classic, Improved, Graphite, Night ops, High contrast, Ocean, Warm sand (unknown = Classic)
 rounded=1          # 1 rounded corners, 0 square
@@ -73,7 +82,10 @@ overload_a=100
 thrust_loss_a=120
 overheat_c=100
 lost_after_s=5
+saved_profile=Hexa 10|hexa_x|60|72|90     # another copter: name|motors|Перегрузка|Потеря тяги|Перегрев; one line each
 ```
+
+A file from an older version still works: its limits become the copter "Default". Going back to 1.7.0 keeps the active limits, but 1.7.0 drops the other copters the next time it saves.
 
 Decimals may use a point or a comma (`80.5` or `80,5`), and a `# comment` after a value is fine. Invalid values fall back to safe defaults; the log names the settings that were ignored. Log: `%LOCALAPPDATA%\MotorGuard\motorguard.log` (capped at 256 KB).
 
@@ -86,6 +98,11 @@ If Mission Planner runs under another Windows account (for example "Run as admin
 - Never writes parameters, never sends anything to the vehicle, never changes Mission Planner settings, no event subscriptions on Mission Planner objects, no hooks, no P/Invoke.
 - Faded and transparent looks use two of the plugin's own windows (a background window with WinForms `Opacity` under a see-through interface window with `TransparencyKey`); Windows does the blending.
 - Reads telemetry only while its window is open (10 times per second, driven by Mission Planner's own plugin loop).
+
+## Changes in 1.8.0
+
+- **Copter profiles:** save motors and alarm limits for each copter and switch between them in the new **Copter** menu, also while Mission Planner runs. Before, the limits could be changed only in the settings file with Mission Planner closed.
+- **Bigger red notification text:** 14 px instead of 9.5 px. The strip, its dot and the window size are the same as before.
 
 ## Changes in 1.7.0
 
@@ -136,6 +153,7 @@ If Mission Planner runs under another Windows account (for example "Run as admin
 
 ## Known limits
 
+- The active copter is chosen by hand. After changing copters, check the Copter line in the menu: with the wrong profile the alarms use the wrong limits.
 - Quad X, Hexa X, Octo X and X8 only. Ring positions assume ArduPilot's **X** motor order: Plus, DJI, Betaflight and clockwise orders show the right values in the wrong place.
 - A Y6 reports itself as a hexa, so Auto shows Hexa X with wrong positions. Tri, deca and dodeca copters are not supported.
 - Auto tells an X8 from a flat octo by the frame text ArduPilot sends on connect. If that text did not arrive, it shows Octo X: choose X8 by hand.
@@ -146,7 +164,7 @@ If Mission Planner runs under another Windows account (for example "Run as admin
 - The whole window repaints when a value changes (simple, may flicker slightly).
 - Window corners are cut by a window region, so on Windows they look slightly jagged.
 - Faded/transparent looks: smoothed edges of gauges show a thin dark outline over the map (intended, like a shadow). On Windows 7 with the basic theme, blending runs on the CPU and costs more.
-- Tested against Mission Planner stubs. Versions 1.3.0, 1.4.0 and 1.6.0 load in real Mission Planner 1.3.83 on Windows; 1.7.0 has not been tried there yet.
+- Tested against Mission Planner stubs. Versions 1.3.0, 1.4.0 and 1.6.0 load in real Mission Planner 1.3.83 on Windows; 1.7.0 and 1.8.0 have not been tried there yet.
 
 ## Build from source
 

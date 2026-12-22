@@ -112,6 +112,46 @@ namespace MotorGuard.Plugin.Tests
         }
 
         [Test]
+        public void Notification_BigText_InsideTheStrip_AtEverySize()
+        {
+            var alarms = new[] { Tuple.Create(125f, 60f), Tuple.Create(50f, 104f), Tuple.Create(105f, 60f) };   // the three red texts
+            using (var r = new Renderer())
+                foreach (var d in new[] { DesignKind.Rings, DesignKind.Tapes })
+                    foreach (var f in Heights.Keys)
+                        foreach (int pct in Config.AllowedScales)
+                            for (int n = 0; n <= alarms.Length; n++)   // the last one is the grey plugin error
+                            {
+                                bool fault = n == alarms.Length;
+                                var e = Engine(f, 0);
+                                if (!fault) { e.SetMotor(0, alarms[n].Item1, alarms[n].Item2); e.Update(); }
+                                var v = new ViewState(); v.From(e);
+                                if (fault) v.SetFault();
+                                float s = pct / 100f, h = Renderer.HeightOf(d, f);
+                                using (var b = new Bitmap((int)Math.Ceiling(Renderer.W * s), (int)Math.Ceiling(h * s), PixelFormat.Format32bppArgb))
+                                {
+                                    using (var g = Graphics.FromImage(b)) r.Paint(g, s, d, v, new Config());
+                                    float left = 999, top = 999, right = 0, bottom = 0;
+                                    for (int y = (int)((h - 22) * s); y < b.Height; y++)
+                                        for (int x = (int)(24 * s); x < b.Width; x++)   // right of the dot
+                                        {
+                                            var c = b.GetPixel(x, y);
+                                            if (c.G < (fault ? 90 : 170)) continue;   // text only: the strip is red, the background black
+                                            left = Math.Min(left, x / s); right = Math.Max(right, (x + 1) / s); top = Math.Min(top, y / s); bottom = Math.Max(bottom, (y + 1) / s);
+                                        }
+                                    string name = d + " " + f + " " + pct + "% " + (fault ? "fault" : e.Message.ToString()) + ": text " + left + ".." + right + " x " + top + ".." + bottom + " of " + h;
+                                    Assert.IsTrue(bottom - top >= (fault ? 9 : 10), "big enough, " + name);
+                                    Assert.IsTrue(top >= h - 18.7f && bottom <= h - 4 && left >= 25 && right <= Renderer.W - 12, "inside the strip, " + name);
+                                    Assert.IsTrue(left <= 32, "text starts right after the dot, " + name);
+                                    if (fault) continue;
+                                    // the 1.7.0 strip: thin, small dot; only the letters are bigger
+                                    Assert.IsTrue(Ui.At(b, new PointF(17, h - 13), s).G > 200, "white dot, " + name);
+                                    Assert.IsTrue(!Ui.IsAlarmRed(Ui.At(b, new PointF(112, h - 21.3f), s)) && Ui.IsAlarmRed(Ui.At(b, new PointF(200, h - 12), s)), "thin strip, " + name);
+                                    Assert.IsTrue(Math.Abs((top + bottom) / 2 - (h - 12)) < 1.7f, "text centred in height (tails and pixel rounding included), " + name);
+                                }
+                            }
+        }
+
+        [Test]
         public void X8_MarksTopUp_BottomDown()
         {
             using (var r = new Renderer())

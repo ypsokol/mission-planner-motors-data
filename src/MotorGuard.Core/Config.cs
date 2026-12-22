@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
@@ -31,6 +32,10 @@ namespace MotorGuard.Core
         public double OverheatC = 100;          // Перегрев: temperature above this
         public double LostAfterS = 5;           // packet age that counts as "No link"
 
+        /// <summary>Name of the active copter profile. Its values are Frame, OverloadA, ThrustLossA and OverheatC above.</summary>
+        public string Profile = CopterProfile.DefaultName;
+        private CopterProfile[] _others = new CopterProfile[0];   // the profiles not in use; replaced as a whole, so clones stay as they are
+
         public static readonly int[] AllowedScales = { 75, 100, 125, 150, 200 };
         public static readonly int[] AllowedBgOpacity = { 100, 80, 60, 40, 20 };
 
@@ -42,6 +47,58 @@ namespace MotorGuard.Core
             return (Config)MemberwiseClone();
         }
 
+        // ---------- copter profiles ----------
+        public CopterProfile Active { get { return new CopterProfile(Profile, Frame, OverloadA, ThrustLossA, OverheatC); } }
+
+        /// <summary>All profiles with the active one, sorted by name.</summary>
+        public CopterProfile[] Profiles()
+        {
+            var all = new List<CopterProfile>(_others) { Active };
+            all.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+            return all.ToArray();
+        }
+
+        /// <summary>Makes another profile the active one. False when there is no such profile or it is active already.</summary>
+        public bool SwitchTo(string name)
+        {
+            int i = Array.FindIndex(_others, p => CopterProfile.SameName(p.Name, name));
+            if (i < 0) return false;
+            var next = _others[i];
+            var others = (CopterProfile[])_others.Clone();
+            others[i] = Active;
+            _others = others;
+            Use(next);
+            return true;
+        }
+
+        /// <summary>asNew: adds the profile and makes it active. Otherwise it replaces the active one. Returns null, or what is wrong (then nothing changes).</summary>
+        public string SaveProfile(CopterProfile p, bool asNew)
+        {
+            if (Array.Exists(_others, o => CopterProfile.SameName(o.Name, p.Name)) || (asNew && CopterProfile.SameName(Profile, p.Name))) return "This name is already used";
+            if (asNew)
+            {
+                if (_others.Length + 1 >= CopterProfile.MaxCount) return CopterProfile.MaxCount + " copters at most";
+                _others = new List<CopterProfile>(_others) { Active }.ToArray();
+            }
+            Use(p);
+            return null;
+        }
+
+        /// <summary>Deletes the active profile and switches to the first one left. False for the last profile.</summary>
+        public bool DeleteActive()
+        {
+            if (_others.Length == 0) return false;
+            string gone = Profile;
+            SwitchTo(Array.Find(Profiles(), p => !CopterProfile.SameName(p.Name, gone)).Name);
+            _others = Array.FindAll(_others, p => !CopterProfile.SameName(p.Name, gone));
+            return true;
+        }
+
+        private void Use(CopterProfile p)
+        {
+            Profile = p.Name; Frame = p.Frame; OverloadA = p.OverloadA; ThrustLossA = p.ThrustLossA; OverheatC = p.OverheatC;
+        }
+
         /// <summary>Clamps every value into a safe range and fixes inconsistent combinations.</summary>
         public void Normalize()
         {
@@ -50,10 +107,11 @@ namespace MotorGuard.Core
             if (Theme == null || !IsThemeName(Theme)) Theme = "";
             if (Array.IndexOf(AllowedScales, ScalePercent) < 0) ScalePercent = 100;
             if (Array.IndexOf(AllowedBgOpacity, BgOpacity) < 0) BgOpacity = 100;
-            OverloadA = Clamp(OverloadA, 5, 500, 100);
-            ThrustLossA = Clamp(ThrustLossA, 5, 600, 120);
+            if (!CopterProfile.IsName(Profile)) Profile = CopterProfile.DefaultName;
+            OverloadA = Clamp(OverloadA, CopterProfile.OverloadMin, CopterProfile.OverloadMax, 100);
+            ThrustLossA = Clamp(ThrustLossA, CopterProfile.ThrustLossMin, CopterProfile.ThrustLossMax, 120);
             if (ThrustLossA <= OverloadA) ThrustLossA = OverloadA + 1;
-            OverheatC = Clamp(OverheatC, 20, 200, 100);
+            OverheatC = Clamp(OverheatC, CopterProfile.OverheatMin, CopterProfile.OverheatMax, 100);
             LostAfterS = Clamp(LostAfterS, 1, 120, 5);
             if (WindowX != NoPosition && (WindowX < -100000 || WindowX > 100000)) WindowX = NoPosition;
             if (WindowY != NoPosition && (WindowY < -100000 || WindowY > 100000)) WindowY = NoPosition;
@@ -81,7 +139,7 @@ namespace MotorGuard.Core
         private static double Clamp(double v, double lo, double hi, double fallback)
         {
             if (double.IsNaN(v) || double.IsInfinity(v)) return fallback;
-            return v < lo ? lo : v > hi ? hi : v;
+            return v < lo ? lo : v > hi ? hi : Math.Round(v, 3);   // the precision of the settings file
         }
 
         public string Serialize()
@@ -90,6 +148,7 @@ namespace MotorGuard.Core
             var sb = new StringBuilder(512);
             sb.Append("# MotorGuard settings. Edit only while Mission Planner is closed.\r\n");
             sb.Append("design=").Append(Design == DesignKind.Tapes ? "tapes" : "rings").Append("\r\n");
+            sb.Append("profile=").Append(Profile).Append("\r\n");
             sb.Append("frame=").Append(Frames.Keys[(int)Frame]).Append("\r\n");
             sb.Append("pinned=").Append(Pinned ? "1" : "0").Append("\r\n");
             sb.Append("visible=").Append(Visible ? "1" : "0").Append("\r\n");
@@ -103,10 +162,11 @@ namespace MotorGuard.Core
                 sb.Append("x=").Append(WindowX.ToString(ci)).Append("\r\n");
                 sb.Append("y=").Append(WindowY.ToString(ci)).Append("\r\n");
             }
-            sb.Append("overload_a=").Append(OverloadA.ToString("0.###", ci)).Append("\r\n");
-            sb.Append("thrust_loss_a=").Append(ThrustLossA.ToString("0.###", ci)).Append("\r\n");
-            sb.Append("overheat_c=").Append(OverheatC.ToString("0.###", ci)).Append("\r\n");
-            sb.Append("lost_after_s=").Append(LostAfterS.ToString("0.###", ci)).Append("\r\n");
+            sb.Append("overload_a=").Append(CopterProfile.Text(OverloadA)).Append("\r\n");
+            sb.Append("thrust_loss_a=").Append(CopterProfile.Text(ThrustLossA)).Append("\r\n");
+            sb.Append("overheat_c=").Append(CopterProfile.Text(OverheatC)).Append("\r\n");
+            sb.Append("lost_after_s=").Append(CopterProfile.Text(LostAfterS)).Append("\r\n");
+            foreach (var p in _others) sb.Append("saved_profile=").Append(p.Line).Append("\r\n");
             return sb.ToString();
         }
 
@@ -127,6 +187,7 @@ namespace MotorGuard.Core
             if (string.IsNullOrEmpty(text)) { c.Normalize(); return c; }
             if (text.Length > 64 * 1024) text = text.Substring(0, 64 * 1024);
             var ci = CultureInfo.InvariantCulture;
+            var others = new List<CopterProfile>();
             foreach (var raw in text.Split('\n'))
             {
                 var line = raw.Trim();
@@ -136,7 +197,7 @@ namespace MotorGuard.Core
                 var key = line.Substring(0, eq).Trim().ToLowerInvariant();
                 var val = line.Substring(eq + 1).Split('#')[0].Trim();
                 double d; int i; bool b;
-                bool okD = double.TryParse(val.Replace(',', '.'), NumberStyles.Float, ci, out d);
+                bool okD = CopterProfile.TryNumber(val, out d);
                 bool okI = int.TryParse(val, NumberStyles.Integer, ci, out i);
                 bool okB = TryBool(val, out b);
                 bool ok = true;
@@ -151,6 +212,8 @@ namespace MotorGuard.Core
                         int f = Array.IndexOf(Frames.Keys, val.ToLowerInvariant());
                         if (f >= 0) c.Frame = (FrameKind)f; else ok = false;
                         break;
+                    case "profile": if (CopterProfile.IsName(val)) c.Profile = val; else ok = false; break;
+                    case "saved_profile": var p = CopterProfile.FromLine(val); if (p != null) others.Add(p); else ok = false; break;
                     case "pinned": if (okB) c.Pinned = b; else ok = false; break;
                     case "visible": if (okB) c.Visible = b; else ok = false; break;
                     case "theme": if (IsThemeName(val)) c.Theme = val; else ok = false; break;
@@ -166,13 +229,25 @@ namespace MotorGuard.Core
                     case "lost_after_s": if (okD) c.LostAfterS = d; else ok = false; break;
                     default: ok = true; break; // unknown key: ignore silently (forward compatible)
                 }
-                if (ok) continue;
-                badLines++;
-                if (Array.IndexOf(rejected.Split(' '), key) < 0) rejected = (rejected + " " + key).TrimStart();
+                if (!ok) Reject(key, ref badLines, ref rejected);
             }
+            // only now is the active name known: one profile per name, and not more than fit in the menu
+            var kept = new List<CopterProfile>();
+            foreach (var p in others)
+            {
+                if (kept.Count + 1 < CopterProfile.MaxCount && !CopterProfile.SameName(p.Name, c.Profile) && !kept.Exists(k => CopterProfile.SameName(k.Name, p.Name))) kept.Add(p);
+                else Reject("saved_profile", ref badLines, ref rejected);
+            }
+            c._others = kept.ToArray();
             if (c.WindowX == NoPosition || c.WindowY == NoPosition) { c.WindowX = NoPosition; c.WindowY = NoPosition; }
             c.Normalize();
             return c;
+        }
+
+        private static void Reject(string key, ref int badLines, ref string rejected)
+        {
+            badLines++;
+            if (Array.IndexOf(rejected.Split(' '), key) < 0) rejected = (rejected + " " + key).TrimStart();
         }
     }
 }

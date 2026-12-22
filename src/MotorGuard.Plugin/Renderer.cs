@@ -194,7 +194,7 @@ namespace MotorGuard.Plugin
                     StatusPlate(g, y0, _faultWidth);
                 }
                 g.FillEllipse(_p.T3, 14, y0 + Hdr / 2 - 4, 6, 6);
-                g.DrawString(FaultText, _p.MsgGrey, seeThrough ? _p.T1 : _p.T2, new RectangleF(26, y0, W - 40, Hdr - 2), _p.Left);
+                g.DrawString(FaultText, _p.MsgGrey, seeThrough ? _p.T1 : _p.T2, new RectangleF(26, y0 - 2.7f, W - 40, Hdr), _p.Left);
                 return;
             }
             // grey statuses (No link, No ESC data) are shown by the header dot only; only the red alarms get a strip
@@ -202,7 +202,7 @@ namespace MotorGuard.Plugin
             string text = MotorEngine.MessageText(v.Message);
             g.FillPath(_p.MsgRed, _msgPill);
             g.FillEllipse(_p.White, 14, y0 + Hdr / 2 - 4, 6, 6);
-            g.DrawString(text, _p.Msg, _p.White, new RectangleF(26, y0 + 1, W - 40, Hdr - 4), _p.Left);
+            g.DrawString(text, _p.Msg, _p.White, new RectangleF(26, y0 - 2.7f, W - 40, Hdr), _p.Left);
         }
 
         private void StatusPlate(Graphics g, float y0, float textWidth)

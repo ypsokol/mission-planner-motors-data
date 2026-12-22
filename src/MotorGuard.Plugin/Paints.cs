@@ -70,7 +70,7 @@ namespace MotorGuard.Plugin
             // Rings (design 2b): big current, three-digit values one size smaller so they stay inside the ring;
             // temperature in the open gap at the bottom of the ring. No motor labels (position on the frame identifies the motor).
             Value = MakeFont(28f, true); Value3 = MakeFont(23f, true); Temp = MakeFont(15f, true); Label = MakeFont(7f, true);
-            Msg = MakeFont(9.5f, true); MsgGrey = MakeFont(9f, false);
+            Msg = MakeFont(14f, true); MsgGrey = MakeFont(14f, false);
             TapeValue = MakeFont(10.5f, true); TapeTemp = MakeFont(9.5f, true); Unit = MakeFont(6.5f, true);
 
             Center = MakeFormat(StringAlignment.Center);

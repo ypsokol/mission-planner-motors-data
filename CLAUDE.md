@@ -5,7 +5,7 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
 
 ## Owner decisions (keep)
 
-- Only the three red notifications are Russian: Потеря тяги (> 120 A), Перегрев (> 100 °C), Перегрузка (> 100 A); priority in that order; one at a time; text only (no motor, no value). Everything else is English, including "No link" / "No ESC data".
+- Only the three red notifications are Russian: Потеря тяги (default > 120 A), Перегрев (> 100 °C), Перегрузка (> 100 A); priority in that order; one at a time; text only (no motor, no value). Everything else is English, including "No link" / "No ESC data".
 - Red background on every motor over any limit, independently.
 - No debounce, no hysteresis, no smoothing, no timers of our own. Updates are driven by Mission Planner's plugin `Loop()` (loopratehz = 10) and only while the window is open.
 - Open from the Flight Data map right-click menu only. No listeners or changes to Mission Planner apart from that one menu item (removed in Exit).
@@ -14,6 +14,8 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
 - 1.5.0 themes: colours live in `Themes/` (`Palette` base class + one class per theme + `Palettes.All`, shape from DESIGN.md section 4). Theme menu (right click / •••) saves `theme=`; Classic = the 1.4.0 look and the default, then Improved, Graphite, Night ops, High contrast, Ocean, Warm sand (values copied from DESIGN.md). "Rounded corners" menu item saves `rounded=` (off = no window region). Drawing code does not know colours, it reads `Paints` (built from the theme).
 - 1.6.0 header: link dot (green live / yellow stale or no ESC data / red no link or plugin error) on the left, bare icons ••• pin ✕ on the right, no divider; tile only on hover (✕ red `#C42B1C`); see-through plates have no rim. Grey "No link"/"No ESC data" strips are replaced by the dot; only red alarms get a strip.
 - 1.7.0 frames: Motors menu = Auto (default, from the vehicle) or a fixed frame, saved as `frame=`. Rings: window stays 224 wide, contents shrink, height follows the frame; Hexa = hexagon, Octo = circle, X8 = pairs side by side (outer = top ▲, inner = bottom ▼, the only mark on rings). **Tapes is not touched**: always M1–M4, while the red strip covers all motors.
+- 1.8.0 copter profiles: Copter menu, chosen **by hand only** (owner: no recognition by copter ID, although `MAVState.SerialString` would allow it). Profile = name + frame + three limits; looks are common. In `settings.ini` the active one lives in the normal keys plus `profile=`, the others in `saved_profile=name|frame|overload|loss|overheat` lines. Wrong values are refused with a message, never corrected silently. The limit names in the window are the Russian notification texts (the only other Russian text).
+- 1.8.0 notification: exactly the 1.7.0 strip (16 px, small white dot, text on the left, window heights 214 / 252 / 271 / 167); only the letters are bigger, 14 px instead of 9.5. Owner rejected a taller strip, centred text and a bigger dot.
 - Designs: Rings (default) and Tapes, switched from the window menu (right click or •••). Header: ••• menu, pin, close. Close = hide.
 - First release may flicker: whole-window repaint on change (DoubleBuffered).
 - One edition only (no side-by-side build). No image docs / guide PNG.
@@ -26,8 +28,9 @@ Owner: pilot in Ukraine, mobile app; chat in English; short answers led by the r
   - `MpReader.cs`: `MpNames` allowlist + compiled read-only getters (Expression property/field access, no boxing). Re-resolves when runtime types change; ResolveMain retries every 5 s.
   - `Renderer.cs`: logical 224 × 214 units, scaled by transform; draws background, header, message strip and calls one painter. `Paints.cs` owns every pen, brush and font (built once from the theme; `Renderer.SetTheme` rebuilds it and disposes the old one). `Themes/`: colours only, see Theme tokens below. `RingsPainter.cs` / `TapesPainter.cs`: one design each; a new design = a new painter.
   - `FrameLayout.cs`: ring offsets per frame; scale, centre and height are calculated from them. New frame = entry in Core `Frames` (enum, key, name, count, Auto rule) + one row here.
+  - `ProfileWindow.cs`: the only window that takes the keyboard. Modeless and disposed on close; its buttons override `OnClick`, so the audit still allows events on our menu items only. Anything that changes the active copter closes it first.
   - `NoActivateWindow.cs`: base of `MotorWindow` and `Backdrop` (WS_EX_NOACTIVATE + MA_NOACTIVATE, guarded mouse entry points). Fix window-chrome bugs here, once.
-  - `MotorWindow.cs`: manual drag, region for rounded corners, menu. Every clickable menu item is created by `Item()` so Dispose unsubscribes it (Mono leak, see Lessons).
+  - `MotorWindow.cs`: manual drag, region for rounded corners, menu. The engine works on its own copy of the settings: every change goes through `Commit()`, which leaves a clone (`_forEngine`) that `PostData` takes over on the next tick. Every clickable menu item is created by `Item()` so Dispose unsubscribes it (Mono leak, see Lessons).
   - `MotorGuardPlugin.cs`: lifecycle; FDMenuMap read through the allowlisted getter.
 - `refstubs/` compile-time MP stub; `tools/E2E` two runtime MP shapes + host; `tools/Audit` metadata audit; `tools/NUnitShim`, `tools/TestRunner`.
 

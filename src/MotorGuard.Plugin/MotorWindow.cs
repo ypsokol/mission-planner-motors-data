@@ -29,9 +29,14 @@ namespace MotorGuard.Plugin
 
         private readonly ContextMenuStrip _menu = new ContextMenuStrip();
         private readonly List<ToolStripMenuItem> _handled = new List<ToolStripMenuItem>();   // items with our click handler
-        private readonly ToolStripMenuItem _miRings, _miTapes, _miMotors, _miTheme, _miBg, _miTransparent, _miRounded, _miPin, _miSize, _miClose;
+        private readonly ToolStripMenuItem _miRings, _miTapes, _miMotors, _miCopter, _miEditProfile, _miNewProfile, _miTheme, _miBg, _miTransparent, _miRounded, _miPin, _miSize, _miClose;
         private readonly ToolStripMenuItem[] _miThemes = new ToolStripMenuItem[Palettes.All.Length];
         private readonly ToolStripMenuItem[] _miFrames = new ToolStripMenuItem[Frames.Names.Length];   // index = FrameKind
+        // One item per possible profile, shown or hidden: items made anew for each change would leak on Mono.
+        private readonly ToolStripMenuItem[] _miProfiles = new ToolStripMenuItem[CopterProfile.MaxCount];
+        private readonly ToolStripSeparator _profileLine = new ToolStripSeparator();
+        private ProfileWindow _profile;
+        private Config _forEngine;   // a finished copy of the settings for the data thread; null once it was taken
         private readonly ToolStripMenuItem[] _miScales = new ToolStripMenuItem[Config.AllowedScales.Length];
         private readonly ToolStripMenuItem[] _miBgLevels = new ToolStripMenuItem[5];
         private readonly Backdrop _backdrop;
@@ -47,6 +52,7 @@ namespace MotorGuard.Plugin
             _cfg = cfg;
             _settingsPath = settingsPath;
             _log = log;
+            _forEngine = cfg.Clone();
             _refresh = OnRefresh;
             _renderer = new Renderer(Palettes.Find(_cfg.Theme));   // saved theme, before the first paint
 
@@ -66,6 +72,15 @@ namespace MotorGuard.Plugin
                 _miFrames[i] = Item(Frames.Names[i]);
                 _miMotors.DropDownItems.Add(_miFrames[i]);
             }
+            _miCopter = new ToolStripMenuItem("Copter");
+            for (int i = 0; i < _miProfiles.Length; i++)
+            {
+                _miProfiles[i] = Item("");
+                _miCopter.DropDownItems.Add(_miProfiles[i]);
+            }
+            _miEditProfile = Item("Edit…");
+            _miNewProfile = Item("New…");
+            _miCopter.DropDownItems.AddRange(new ToolStripItem[] { _profileLine, _miEditProfile, _miNewProfile });
             _miTheme = new ToolStripMenuItem("Theme");
             for (int i = 0; i < Palettes.All.Length; i++)
             {
@@ -88,7 +103,7 @@ namespace MotorGuard.Plugin
                 _miScales[i] = Item(Config.AllowedScales[i] + "%", Config.AllowedScales[i]);
                 _miSize.DropDownItems.Add(_miScales[i]);
             }
-            _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, _miMotors, new ToolStripSeparator(), _miTheme, _miBg, _miTransparent, _miRounded, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
+            _menu.Items.AddRange(new ToolStripItem[] { _miRings, _miTapes, _miMotors, _miCopter, new ToolStripSeparator(), _miTheme, _miBg, _miTransparent, _miRounded, new ToolStripSeparator(), _miPin, _miSize, new ToolStripSeparator(), _miClose });
             ContextMenuStrip = _menu;   // right click; the ••• button opens the same menu
 
             _backdrop = new Backdrop(this, Guard) { TopMost = _cfg.Pinned, ContextMenuStrip = _menu };
@@ -244,7 +259,10 @@ namespace MotorGuard.Plugin
             if (!_visible || IsDisposed) return;
             // Mission Planner getters run outside the lock, so a slow one never stalls the paint on the UI thread.
             reader.Read(engine, Clock.Seconds);
-            engine.SelectFrame(_cfg.Frame);   // a menu choice takes effect here, on the next tick
+            // A menu choice takes effect here, on the next tick: limits and motors come from one copy, so they change together.
+            var changed = Interlocked.Exchange(ref _forEngine, null);
+            if (changed != null) engine.SetConfig(changed);
+            engine.SelectFrame(engine.Settings.Frame);
             engine.Update();
             lock (_sync) _pending.From(engine);
             Publish();
@@ -418,9 +436,59 @@ namespace MotorGuard.Plugin
         public void SetFrame(FrameKind f)
         {
             if (_cfg.Frame == f) return;
+            CloseProfile();   // it shows the old choice
             _cfg.Frame = f;
             Commit();
         }
+
+        // ---------------- copter profiles ----------------
+        /// <summary>Copter menu: limits and motors of another copter, at once.</summary>
+        public void SwitchProfile(string name)
+        {
+            CloseProfile();   // an open Edit window must not save the old copter over the new one
+            if (_cfg.SwitchTo(name)) CommitProfile();
+        }
+
+        /// <summary>From the copter window. False = refused, nothing changed. True = in use; message is then null, or says that the file was not written.</summary>
+        internal bool SaveProfile(CopterProfile p, bool isNew, out string message)
+        {
+            message = _cfg.SaveProfile(p, isNew);
+            if (message != null) return false;
+            if (!CommitProfile()) message = "Active now, but not saved. See log.";
+            return true;
+        }
+
+        internal void DeleteProfile()
+        {
+            CloseProfile();
+            if (_cfg.DeleteActive()) CommitProfile();
+        }
+
+        private bool CommitProfile()
+        {
+            bool saved = Commit();
+            Invalidate();   // scale and limit tick follow the limits
+            return saved;
+        }
+
+        private void OpenProfile(bool isNew)
+        {
+            CloseProfile();
+            var p = _profile = new ProfileWindow(this, _cfg, isNew, Guard);
+            var area = Screen.FromControl(this).WorkingArea;
+            var size = p.GetPreferredSize(Size.Empty);
+            p.Location = new Point(Math.Max(area.Left, Math.Min(Left, area.Right - size.Width)), Math.Max(area.Top, Math.Min(Top, area.Bottom - size.Height)));
+            p.Show();
+        }
+
+        private void CloseProfile()
+        {
+            var p = _profile;
+            _profile = null;
+            if (p != null && !p.IsDisposed) p.Close();
+        }
+
+        internal ProfileWindow ProfileForTest { get { return _profile != null && !_profile.IsDisposed ? _profile : null; } }
 
         /// <summary>Background plate opacity (interface stays 100 %). Picking a level leaves the transparent design.</summary>
         public void SetBgOpacity(int percent)
@@ -479,6 +547,7 @@ namespace MotorGuard.Plugin
         public void CloseWindow()
         {
             if (_dragging) EndDrag();
+            CloseProfile();
             if (Visible) { _cfg.WindowX = Left; _cfg.WindowY = Top; }
             _cfg.Visible = false;
             Save();
@@ -489,6 +558,7 @@ namespace MotorGuard.Plugin
         public void Shutdown()
         {
             if (_dragging) EndDrag();
+            CloseProfile();
             _cfg.Visible = Visible;
             if (Visible) { _cfg.WindowX = Left; _cfg.WindowY = Top; }
             Save();
@@ -505,16 +575,30 @@ namespace MotorGuard.Plugin
             _miTransparent.Checked = _cfg.Transparent;
             _miRounded.Checked = _cfg.Rounded;
             for (int i = 0; i < _miFrames.Length; i++) _miFrames[i].Checked = i == (int)_cfg.Frame;
+            var profiles = _cfg.Profiles();
+            for (int i = 0; i < _miProfiles.Length; i++)
+            {
+                _miProfiles[i].Available = i < profiles.Length;
+                if (i >= profiles.Length) continue;
+                _miProfiles[i].Text = ProfileText(profiles[i]);
+                _miProfiles[i].Tag = profiles[i].Name;
+                _miProfiles[i].Checked = profiles[i].Name == _cfg.Profile;
+            }
+            _miCopter.Text = "Copter: " + ProfileText(_cfg.Active);
+            _miNewProfile.Enabled = profiles.Length < CopterProfile.MaxCount;
             for (int i = 0; i < _miThemes.Length; i++) _miThemes[i].Checked = ReferenceEquals(Palettes.All[i], _renderer.Theme);
             for (int i = 0; i < _miBgLevels.Length; i++) _miBgLevels[i].Checked = !_cfg.Transparent && Config.AllowedBgOpacity[i] == _cfg.BgOpacity;
             for (int i = 0; i < _miScales.Length; i++) _miScales[i].Checked = Config.AllowedScales[i] == _cfg.ScalePercent;
         }
 
-        /// <summary>After a setting changed: refresh the menu ticks and write the settings file.</summary>
-        private void Commit()
+        private static string ProfileText(CopterProfile p) { return p.Name.Replace("&", "&&") + "  (" + p.Limits + ")"; }
+
+        /// <summary>After a setting changed: refresh the menu ticks, hand the settings to the data thread and write the file (false = not written).</summary>
+        private bool Commit()
         {
             UpdateMenuChecks();
-            Save();
+            Interlocked.Exchange(ref _forEngine, _cfg.Clone());
+            return Save();
         }
 
         private ToolStripMenuItem Item(string text, object tag = null)
@@ -525,9 +609,11 @@ namespace MotorGuard.Plugin
             return item;
         }
 
-        private void Save()
+        private bool Save()
         {
-            if (!SettingsStore.Save(_settingsPath, _cfg, _log)) Guard.Report(Sites.Settings, "save", null);
+            if (SettingsStore.Save(_settingsPath, _cfg, _log)) return true;
+            Guard.Report(Sites.Settings, "save", null);
+            return false;
         }
 
         private void OnMenuItem(object sender, EventArgs e)
@@ -541,6 +627,9 @@ namespace MotorGuard.Plugin
                 else if (sender == _miTransparent) ToggleTransparent();
                 else if (sender == _miRounded) ToggleRounded();
                 else if (Array.IndexOf(_miFrames, sender) >= 0) SetFrame((FrameKind)Array.IndexOf(_miFrames, sender));
+                else if (sender == _miEditProfile) OpenProfile(false);
+                else if (sender == _miNewProfile) OpenProfile(true);
+                else if (Array.IndexOf(_miProfiles, sender) >= 0) SwitchProfile((string)((ToolStripItem)sender).Tag);
                 else if (Array.IndexOf(_miThemes, sender) >= 0) SetTheme(Palettes.All[Array.IndexOf(_miThemes, sender)]);
                 else if (Array.IndexOf(_miBgLevels, sender) >= 0) SetBgOpacity(Config.AllowedBgOpacity[Array.IndexOf(_miBgLevels, sender)]);
                 else if ((sender as ToolStripItem)?.Tag is int pct) SetScale(pct);
@@ -555,10 +644,13 @@ namespace MotorGuard.Plugin
                 if (disposing)
                 {
                     _visible = false;
+                    CloseProfile();
                     // Break every path from static WinForms tables (ToolStripManager) back to this window.
                     ContextMenuStrip = null;
                     foreach (var item in _handled) item.Click -= OnMenuItem;
                     _miMotors.DropDownItems.Clear();
+                    _miCopter.DropDownItems.Clear();
+                    _profileLine.Dispose();
                     _miTheme.DropDownItems.Clear();
                     _miBg.DropDownItems.Clear();
                     _miSize.DropDownItems.Clear();

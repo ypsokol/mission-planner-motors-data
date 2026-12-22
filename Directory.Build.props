@@ -1,9 +1,9 @@
 <Project>
   <!-- Single place for version and shared build settings. -->
   <PropertyGroup>
-    <Version>1.7.0</Version>
-    <AssemblyVersion>1.7.0.0</AssemblyVersion>
-    <FileVersion>1.7.0.0</FileVersion>
+    <Version>1.8.0</Version>
+    <AssemblyVersion>1.8.0.0</AssemblyVersion>
+    <FileVersion>1.8.0.0</FileVersion>
     <Product>MotorGuard</Product>
     <Company>MotorGuard</Company>
     <Copyright>MotorGuard</Copyright>

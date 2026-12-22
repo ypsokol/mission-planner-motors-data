@@ -103,3 +103,11 @@ esc7_volt
 esc8_curr
 esc8_temp
 esc8_volt
+Cancel
+Copter
+Default
+Delete
+Name
+Save
+profile
+saved_profile
