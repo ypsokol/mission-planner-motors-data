@@ -16,7 +16,7 @@ Shows load (A) and temperature (°C) of every motor of a 4, 6 or 8 motor copter,
 - **Close:** ✕ in the window header (the window is hidden; reopen it from the map menu).
 - **Remembers open state:** if the window was open when Mission Planner closed, it opens again by itself at the next start, at the same place. If you closed it with ✕ (or Close in the menu), it stays closed until you choose it from the map menu.
 - **Pin:** the pin button keeps the window on top (green = pinned).
-- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Motors, Theme, Background, Transparent design, Rounded corners, Pin on top, Size (100–200 %), Close.
+- **Menu:** right-click the window or press **•••**: Rings / Tapes (design), Motors, Theme, Background, Transparent design, Rounded corners, Pin on top, Size (75–200 %), Close.
 - **Motors:** which frame the Rings design shows. The choice is remembered.
   - **Auto (from vehicle)**, the default: follows the vehicle Mission Planner is connected to.
   - **4 - Quad X**, **6 - Hexa X**, **8 - Octo X** (eight arms), **8 - X8 coaxial** (four arms, two motors each): always this frame.
@@ -91,6 +91,7 @@ If Mission Planner runs under another Windows account (for example "Run as admin
 
 - 6 and 8 motors: Hexa X, Octo X and X8 coaxial in the Rings design, with alarms for every motor. Quad X looks exactly as before; Tapes is unchanged.
 - New **Motors** menu: Auto (from the connected vehicle) or a fixed frame.
+- New smallest window size: 75 % (Size in the menu; 100 % stays the default).
 - When the window grows at the bottom of the screen (more motors, bigger size) it moves up, so the red notification stays visible.
 - **Fixed: false "Перегрев" in frost.** ArduPilot sends the ESC temperature as one byte without a sign, so -10 °C arrived as 246 °C. 216–255 is now read as -40 to -1 °C.
 - **Fixed: hand-typed limits could be ignored.** `overload_a=80,5` or a comment after the value silently brought back the default limit.

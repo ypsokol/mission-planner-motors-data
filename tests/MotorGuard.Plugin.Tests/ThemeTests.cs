@@ -205,7 +205,7 @@ namespace MotorGuard.Plugin.Tests
                 using (var testBrush = new SolidBrush(Color.Magenta))
                     foreach (var d in new[] { DesignKind.Rings, DesignKind.Tapes })
                         foreach (var e in states)
-                            foreach (float scale in new[] { 1f, 2f })
+                            foreach (float scale in new[] { 0.75f, 1f, 2f })
                             {
                                 var v = new ViewState();
                                 v.From(e);

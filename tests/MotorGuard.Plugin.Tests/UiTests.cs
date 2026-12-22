@@ -185,7 +185,7 @@ namespace MotorGuard.Plugin.Tests
                     using (var b = Ui.Render(w))
                     {
                         Assert.IsTrue(Ui.IsAlarmRed(Ui.At(b, Ui.TapeProbe(1), w.CurrentScale)), "scale " + pct);
-                        if (pct == 200) Ui.Save(b, "tapes_overload_200pct");
+                        if (pct == 75 || pct == 200) Ui.Save(b, "tapes_overload_" + pct + "pct");
                     }
                 }
             }
@@ -283,7 +283,11 @@ namespace MotorGuard.Plugin.Tests
                 Assert.IsFalse(w.TopMost);
 
                 var size = w.WindowMenu.Items.Cast<ToolStripItem>().OfType<ToolStripMenuItem>().First(i => i.Text == "Size");
-                ((ToolStripMenuItem)size.DropDownItems[2]).PerformClick();    // 150 %
+                Assert.AreEqual("75%|100%|125%|150%|200%", string.Join("|", size.DropDownItems.Cast<ToolStripItem>().Select(i => i.Text)));
+                ((ToolStripMenuItem)size.DropDownItems[0]).PerformClick();    // 75 %
+                Assert.AreEqual((int)Math.Ceiling(Renderer.W * 0.75f), w.ClientSize.Width);
+                Assert.AreEqual(75, SettingsStore.Load(path, log).ScalePercent);
+                ((ToolStripMenuItem)size.DropDownItems[3]).PerformClick();    // 150 %
                 Assert.AreEqual(150, cfg.ScalePercent);
                 Assert.AreEqual((int)Math.Ceiling(Renderer.W * 1.5f), w.ClientSize.Width);
 
@@ -483,7 +487,7 @@ namespace MotorGuard.Plugin.Tests
             using (var testBrush = new SolidBrush(Color.Magenta))
                 foreach (var d in new[] { DesignKind.Rings, DesignKind.Tapes })
                     foreach (var st in States())
-                        foreach (float scale in new[] { 1f, 1.5f, 2f })
+                        foreach (float scale in new[] { 0.75f, 1f, 1.5f, 2f })
                             using (var a = Render(r, d, st.Item2, scale, keyBrush))
                             using (var m = Render(r, d, st.Item2, scale, testBrush))
                             {
@@ -504,7 +508,7 @@ namespace MotorGuard.Plugin.Tests
                                     }
                                 Assert.IsTrue(keyPixels > a.Width * a.Height / 5, "background is see-through (" + keyPixels + " px)");
                             }
-            Console.WriteLine("    key-colour proof: " + frames + " frames (2 designs x " + (frames / 6) + " states x 3 scales); worst key pixel is " + (100 - maxDist * 100 / 255) + "% background");
+            Console.WriteLine("    key-colour proof: " + frames + " frames (2 designs x " + (frames / 8) + " states x 4 scales); worst key pixel is " + (100 - maxDist * 100 / 255) + "% background");
         }
 
         [Test]

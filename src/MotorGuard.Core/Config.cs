@@ -22,7 +22,7 @@ namespace MotorGuard.Core
         public bool Transparent;                // transparent design: no background plate at all
         public string Theme = "";               // colour theme name; empty or unknown = the default theme
         public bool Rounded = true;             // rounded window corners
-        public int ScalePercent = 100;          // 100, 125, 150, 200
+        public int ScalePercent = 100;          // 75, 100, 125, 150, 200
         public int WindowX = NoPosition;        // screen position in pixels, NoPosition = default
         public int WindowY = NoPosition;
 
@@ -31,7 +31,7 @@ namespace MotorGuard.Core
         public double OverheatC = 100;          // Перегрев: temperature above this
         public double LostAfterS = 5;           // packet age that counts as "No link"
 
-        public static readonly int[] AllowedScales = { 100, 125, 150, 200 };
+        public static readonly int[] AllowedScales = { 75, 100, 125, 150, 200 };
         public static readonly int[] AllowedBgOpacity = { 100, 80, 60, 40, 20 };
 
         /// <summary>Interface drawn on a see-through key colour (background faded or absent).</summary>

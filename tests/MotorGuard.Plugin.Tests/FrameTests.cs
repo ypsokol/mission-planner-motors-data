@@ -69,15 +69,16 @@ namespace MotorGuard.Plugin.Tests
                 foreach (var f in Centres.Keys)
                 {
                     var c = Centres[f];
+                    foreach (float s in new[] { 0.75f, 1f })
                     for (int mask = 0; mask < 1 << c.Length; mask++)
-                        using (var b = Draw(r, State(f, mask), 1f))
+                        using (var b = Draw(r, State(f, mask), s))
                         {
                             for (int m = 0; m < c.Length; m++)
                             {
                                 var p = new PointF(c[m].X + 7, c[m].Y - 13);   // ring disc, clear of digits, arcs and the X8 mark
-                                Assert.AreEqual((mask & (1 << m)) != 0, Ui.IsAlarmRed(Ui.At(b, p, 1f)), f + " mask " + mask + " M" + (m + 1) + ", pixel " + Ui.At(b, p, 1f));
+                                Assert.AreEqual((mask & (1 << m)) != 0, Ui.IsAlarmRed(Ui.At(b, p, s)), f + " x" + s + " mask " + mask + " M" + (m + 1) + ", pixel " + Ui.At(b, p, s));
                             }
-                            Assert.AreEqual(mask != 0, Ui.IsAlarmRed(Ui.At(b, new PointF(204, b.Height - 11), 1f)), f + " mask " + mask + ": red strip at the bottom");
+                            Assert.AreEqual(mask != 0, Ui.IsAlarmRed(Ui.At(b, new PointF(204, Heights[f] - 11), s)), f + " x" + s + " mask " + mask + ": red strip at the bottom");
                         }
                 }
         }
@@ -100,11 +101,12 @@ namespace MotorGuard.Plugin.Tests
                         for (int j = 0; j < i; j++)
                             Assert.IsTrue(Math.Sqrt(Math.Pow(c[i].X - c[j].X, 2) + Math.Pow(c[i].Y - c[j].Y, 2)) >= 2 * edge, f + " M" + (j + 1) + " and M" + (i + 1) + " overlap");
                     }
+                    foreach (float s in new[] { 0.75f, 2f })
                     foreach (int mask in new[] { 0, 0x25 })
-                        using (var b = Draw(r, State(f, mask), 2f))
+                        using (var b = Draw(r, State(f, mask), s))
                         {
-                            Ui.Save(b, "rings_" + f + (mask == 0 ? "_normal" : "_alarm") + "_200pct");
-                            for (int i = 0; i < c.Length; i++) Assert.IsTrue(Ui.HasText(b, c[i].X, c[i].Y - 2, 2f), f + " value of M" + (i + 1));
+                            Ui.Save(b, "rings_" + f + (mask == 0 ? "_normal" : "_alarm") + "_" + s * 100 + "pct");
+                            for (int i = 0; i < c.Length; i++) Assert.IsTrue(Ui.HasText(b, c[i].X, c[i].Y - 2, s), f + " x" + s + " value of M" + (i + 1));
                         }
                 }
         }
@@ -135,7 +137,7 @@ namespace MotorGuard.Plugin.Tests
                 using (var testBrush = new SolidBrush(Color.Magenta))
                     foreach (var f in Centres.Keys)
                         foreach (var v in new[] { State(f, 0), State(f, 0x25), State(f, 0, false) })
-                            foreach (float scale in new[] { 1f, 2f })
+                            foreach (float scale in new[] { 0.75f, 1f, 2f })
                             {
                                 int[] a = Pixels(r, v, scale, keyBrush), m = Pixels(r, v, scale, testBrush);
                                 for (int i = 0; i < a.Length; i++)

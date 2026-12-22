@@ -32,7 +32,7 @@ namespace MotorGuard.Plugin
         private readonly ToolStripMenuItem _miRings, _miTapes, _miMotors, _miTheme, _miBg, _miTransparent, _miRounded, _miPin, _miSize, _miClose;
         private readonly ToolStripMenuItem[] _miThemes = new ToolStripMenuItem[Palettes.All.Length];
         private readonly ToolStripMenuItem[] _miFrames = new ToolStripMenuItem[Frames.Names.Length];   // index = FrameKind
-        private readonly ToolStripMenuItem[] _miScales = new ToolStripMenuItem[4];
+        private readonly ToolStripMenuItem[] _miScales = new ToolStripMenuItem[Config.AllowedScales.Length];
         private readonly ToolStripMenuItem[] _miBgLevels = new ToolStripMenuItem[5];
         private readonly Backdrop _backdrop;
 

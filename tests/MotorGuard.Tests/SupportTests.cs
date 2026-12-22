@@ -58,6 +58,7 @@ namespace MotorGuard.Tests
             foreach (FrameKind k in Enum.GetValues(typeof(FrameKind)))
                 Assert.AreEqual(k, Config.Parse(new Config { Frame = k }.Serialize(), out _).Frame);
             Assert.AreEqual(FrameKind.HexaX, Config.Parse("frame=HEXA_X", out _).Frame);
+            Assert.AreEqual(75, Config.Parse("scale=75", out _).ScalePercent, "smallest size");
             Assert.AreEqual(FrameKind.Auto, Config.Parse("frame=2", out int badFrame).Frame);
             Assert.AreEqual(1, badFrame);
             // theme name and rounded corners
